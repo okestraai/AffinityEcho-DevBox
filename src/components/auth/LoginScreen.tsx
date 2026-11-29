@@ -10,6 +10,7 @@ import {
   Heart,
   Star,
   Zap,
+  GraduationCap,
   ArrowLeft,
   CheckCircle,
   AlertCircle,
@@ -128,15 +129,15 @@ export function LoginScreen() {
               {/* The brand lockup lives in PublicHeader now — repeating it here put the logo and
                   wordmark on screen twice, a few hundred pixels apart. */}
               <h1 className="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-bold text-gray-900 mb-4 sm:mb-6 leading-tight">
-                Your Safe Space in
+                A safe space for
                 <span className="block bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-600 bg-clip-text text-transparent">
-                  Corporate America
+                  every conversation.
                 </span>
               </h1>
               <p className="text-base sm:text-lg lg:text-xl text-gray-600 leading-relaxed max-w-2xl">
-                Connect anonymously with professionals who share your
-                experiences. Find mentorship, support, and community — without
-                ever revealing your identity.
+                Talk honestly about the things that matter — life, identity,
+                wellbeing, relationships, money, work — with people who get it.
+                Anonymous by default. Open to everyone, everywhere.
               </p>
             </div>
 
@@ -162,8 +163,8 @@ export function LoginScreen() {
                   Safe Discussions
                 </h3>
                 <p className="text-gray-600">
-                  Join company-specific and affinity group forums with full
-                  privacy.
+                  Join topic and community forums — and your company's private
+                  space, if you choose to add one.
                 </p>
               </div>
 
@@ -175,7 +176,8 @@ export function LoginScreen() {
                   Mentorship Matching
                 </h3>
                 <p className="text-gray-600">
-                  Get paired with mentors who truly understand your journey.
+                  Get matched with people who've walked your road — in life,
+                  community, or career.
                 </p>
               </div>
 
@@ -188,6 +190,19 @@ export function LoginScreen() {
                 </h3>
                 <p className="text-gray-600">
                   Create 24-hour disappearing rooms for sensitive topics.
+                </p>
+              </div>
+
+              <div className="sm:col-span-2 bg-white/80 backdrop-blur-xl rounded-2xl p-4 sm:p-6 border border-white/50 shadow-lg hover:shadow-xl transition-all duration-300 group">
+                <div className="w-12 h-12 bg-gradient-to-br from-pink-100 to-purple-100 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                  <GraduationCap className="w-6 h-6 text-pink-600" />
+                </div>
+                <h3 className="text-xl font-bold text-gray-900 mb-2">
+                  For Students
+                </h3>
+                <p className="text-gray-600">
+                  Exams, money, identity, what comes next — talk it through with
+                  students everywhere, without your campus knowing it's you.
                 </p>
               </div>
             </div>
@@ -210,10 +225,10 @@ export function LoginScreen() {
                 </div>
                 <div>
                   <p className="text-lg font-bold text-gray-900">
-                    Join 10,000+ professionals
+                    Real conversations. No real names.
                   </p>
                   <p className="text-gray-600">
-                    Building careers together, anonymously
+                    Anonymous by default, open to everyone
                   </p>
                 </div>
               </div>
@@ -225,7 +240,7 @@ export function LoginScreen() {
                   />
                 ))}
                 <span className="ml-2 text-gray-600 font-medium">
-                  Trusted at Fortune 500 companies
+                  Built for people everywhere.
                 </span>
               </div>
             </div>

@@ -563,7 +563,7 @@ export function MentorshipView() {
                         {resolveDisplayName(mentorUser?.displayName, mentorUser?.display_name, mentorUser?.username) || "Unknown User"}{mentorUser?.is_company_verified && <VerifiedBadge size={18} />}
                       </button>
                       <p className="text-sm text-gray-600">
-                        {mentorUser?.jobTitle || "Professional"}
+                        {mentorUser?.jobTitle || "Member"}
                       </p>
                       <p className="text-xs text-blue-600">
                         {mentorUser?.company || "Company not specified"}
@@ -649,7 +649,7 @@ export function MentorshipView() {
             <p className="text-sm text-gray-400 mb-4">
               {hasMenteeProfile
                 ? isActiveMentee
-                  ? "Request mentorship to get matched with experienced professionals"
+                  ? "Request mentorship to get matched with people who've walked your road"
                   : "Setup your mentee profile first to start requesting mentors"
                 : "Setup your mentee profile first to start requesting mentors"}
             </p>
@@ -764,7 +764,7 @@ export function MentorshipView() {
                         {resolveDisplayName(menteeUser?.displayName, menteeUser?.display_name, menteeUser?.username) || "Unknown User"}{menteeUser?.is_company_verified && <VerifiedBadge size={18} />}
                       </button>
                       <p className="text-sm text-gray-600">
-                        {menteeUser?.jobTitle || "Professional"}
+                        {menteeUser?.jobTitle || "Member"}
                       </p>
                       <p className="text-xs text-blue-600">
                         {menteeUser?.company || "Company not specified"}
@@ -872,7 +872,7 @@ export function MentorshipView() {
                   Become a Mentor
                 </h3>
                 <p className="text-sm text-gray-400 mb-4">
-                  Share your experience and help others grow in their careers
+                  Share your experience and help others grow, in life or career
                 </p>
                 {/* Show setup button inside card when there are NO mentees and NO mentor profile */}
                 <button

@@ -54,9 +54,9 @@ export const SOLUTIONS: Solution[] = [
     label: 'Anonymous Forums',
     desc: 'Discuss openly, without your name attached',
     icon: MessagesSquare,
-    h1: 'Anonymous Forums for Honest Workplace Conversations',
+    h1: 'Anonymous Forums for Honest Conversations',
     intro:
-      'Say the thing you cannot say in a company Slack channel. Affinity Echo forums are anonymous by default, organised by company and by global topic, so you can ask the real question without it following you into your next performance review.',
+      'Say the thing you can\'t say anywhere else. Affinity Echo forums are anonymous by default and organised by topic and community, with your company\'s private space as one option if you add a company. Ask the real question without it following you around.',
     sections: [
       {
         icon: EyeOff,
@@ -65,8 +65,8 @@ export const SOLUTIONS: Solution[] = [
       },
       {
         icon: Users,
-        h2: 'Your company, or the whole industry',
-        p: 'Scope a discussion to colleagues at your own company, or open it to everyone in tech. Category filters and nested threads keep long conversations readable instead of a wall of replies.',
+        h2: 'Your community, or everyone',
+        p: 'Open a discussion to everyone, or keep it inside your company or student space if you belong to one. Category filters and nested threads keep long conversations readable instead of a wall of replies.',
       },
       {
         icon: Sparkles,
@@ -81,8 +81,8 @@ export const SOLUTIONS: Solution[] = [
     ],
     faqs: [
       {
-        q: 'Can my employer see what I post?',
-        a: 'No. Posts are anonymous and are never attributed to your real name or work email, including in company-scoped forums. Your employer cannot request a list of who posted what.',
+        q: 'If I add a company, can my employer see what I post?',
+        a: 'No. Posts are anonymous and are never attributed to your real name or email, including in company-scoped forums. Your employer cannot request a list of who posted what.',
       },
       {
         q: 'Is my identity ever revealed automatically?',
@@ -90,7 +90,7 @@ export const SOLUTIONS: Solution[] = [
       },
       {
         q: 'How is this different from an anonymous message board?',
-        a: 'Forums here sit alongside mentorship, safe spaces and encrypted messaging, and are actively moderated. It is a professional community with anonymity, not an anonymous free-for-all.',
+        a: 'Forums here sit alongside mentorship, safe spaces and encrypted messaging, and are actively moderated. It is a community with anonymity, not an anonymous free-for-all.',
       },
     ],
   },
@@ -99,7 +99,7 @@ export const SOLUTIONS: Solution[] = [
     label: 'Nooks — Safe Spaces',
     desc: 'Small groups around a shared experience',
     icon: ShieldCheck,
-    h1: 'Nooks: Safe Spaces for Communities in Tech',
+    h1: 'Nooks: Pop-up Safe Spaces for Any Conversation',
     intro:
       'Nooks are small, topic-focused spaces for people who share an experience — not a follower count. Join one, or start one, and talk to people who already understand the context you would otherwise have to explain.',
     sections: [
@@ -127,7 +127,7 @@ export const SOLUTIONS: Solution[] = [
     faqs: [
       {
         q: 'Who can see that I joined a Nook?',
-        a: 'Membership is not published to your profile or to your company. What happens in a Nook stays scoped to that Nook.',
+        a: 'Membership is not published to your profile, or to your company if you added one. What happens in a Nook stays scoped to that Nook.',
       },
       {
         q: 'Can I start my own Nook?',
@@ -144,9 +144,9 @@ export const SOLUTIONS: Solution[] = [
     label: 'Mentorship Matching',
     desc: 'Find a mentor who gets your context',
     icon: Users,
-    h1: 'AI-Powered Mentorship Matching in Tech',
+    h1: 'AI-Powered Mentorship Matching for Life and Career',
     intro:
-      'Being told to "find a mentor" is not advice. Affinity Echo matches mentors and mentees on expertise, industry, career level and shared affinity — and lets you start the conversation anonymously.',
+      'Being told to "find a mentor" is not advice. Affinity Echo matches you with people who\'ve walked your road — in life, community, or career — on expertise, life stage and shared affinity, and lets you start the conversation anonymously.',
     sections: [
       {
         icon: Sparkles,
@@ -191,7 +191,7 @@ export const SOLUTIONS: Solution[] = [
     icon: Lock,
     h1: 'End-to-End Encrypted Anonymous Messaging',
     intro:
-      'Direct messages with end-to-end encryption and anonymity on both sides. Talk candidly about a manager, an offer, or a bad situation without leaving a trail that can be read by anyone else.',
+      'Direct messages with end-to-end encryption and anonymity on both sides. Talk candidly about a relationship, a manager, money, or a hard situation without leaving a trail that can be read by anyone else.',
     sections: [
       {
         icon: Lock,

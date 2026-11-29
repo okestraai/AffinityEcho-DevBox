@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, Shield, Users, Eye, FileText, AlertTriangle, Scale, Pencil, Bell, Mail, Trash2, Database, Clock } from "lucide-react";
+import { ArrowLeft, Shield, Users, Eye, FileText, AlertTriangle, Scale, Pencil, Bell, Mail, Trash2, Database, Clock, Globe } from "lucide-react";
 
 const sections = [
   {
@@ -16,7 +16,7 @@ const sections = [
     iconColor: "text-blue-600",
     title: "2. Description of Service",
     content:
-      "Affinity Echo is a professional community platform that enables anonymous and identity-revealed interactions including forums, nooks (time-limited discussion spaces), mentorship connections, and direct messaging. The Platform is designed to foster authentic workplace conversations in a safe environment.",
+      "Affinity Echo is an anonymous community platform that enables anonymous and identity-revealed interactions including forums, nooks (time-limited discussion spaces), mentorship connections, events and direct messaging. The Platform is designed to give people anywhere a safe space to talk honestly about life, identity, wellbeing, relationships, money and work.",
   },
   {
     icon: Users,
@@ -46,7 +46,7 @@ const sections = [
     intro: "You agree not to:",
     list: [
       "Post content that is harassing, threatening, defamatory, or discriminatory.",
-      "Share confidential or proprietary information belonging to your employer without authorization.",
+      "Share confidential or proprietary information belonging to an employer, school or anyone else without authorization.",
       "Impersonate other users or misrepresent your affiliation.",
       "Use the Platform for spam, phishing, or any malicious purpose.",
       "Attempt to circumvent security measures or access unauthorized data.",
@@ -125,6 +125,14 @@ const sections = [
     content:
       "We may update these Terms from time to time. Continued use of the Platform after changes constitutes acceptance of the updated Terms. We will notify users of material changes via email or in-app notification.",
   },
+  {
+    icon: Globe,
+    color: "from-teal-100 to-cyan-100",
+    iconColor: "text-teal-600",
+    title: "15. International Users",
+    content:
+      "The Platform is available to people in many countries. You are responsible for following the laws that apply where you live when you use it. Your information may be processed in countries other than your own, as described in our Privacy Policy.",
+  },
 ];
 
 export function TermsOfServicePage() {
@@ -166,7 +174,7 @@ export function TermsOfServicePage() {
             Terms of Service
           </h1>
           <p className="text-gray-500 text-sm">
-            Last updated: March 25, 2026
+            Last updated: November 29, 2026
           </p>
         </div>
 

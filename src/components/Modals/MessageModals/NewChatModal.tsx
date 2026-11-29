@@ -225,7 +225,7 @@ export function NewChatModal({
                         )}
                       </div>
                       <p className="text-sm text-gray-600 truncate">
-                        {user.job_title || "Professional"}
+                        {user.job_title || "Member"}
                         {user.company_encrypted &&
                           ` • ${user.company_encrypted}`}
                       </p>
@@ -319,7 +319,7 @@ export function NewChatModal({
                         </div>
 
                         <p className="text-sm text-gray-600 truncate">
-                          {user.job_title || "Professional"}
+                          {user.job_title || "Member"}
                           {user.company_encrypted &&
                             ` at ${user.company_encrypted}`}
                         </p>

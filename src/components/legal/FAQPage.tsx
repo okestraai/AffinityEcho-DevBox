@@ -33,12 +33,12 @@ const faqSections: {
       {
         question: "What is Affinity Echo?",
         answer:
-          "Affinity Echo is a professional community platform where you can have authentic workplace conversations — anonymously or with your real identity. It features forums, time-limited discussion spaces (nooks), mentorship connections, and direct messaging. Think of it as a safe space to talk about what really happens at work.",
+          "Affinity Echo is an anonymous community where anyone, anywhere can talk openly about what matters — life, identity, wellbeing, relationships, family, money, and work. It features forums, time-limited discussion spaces (nooks), mentorship connections, events and direct messaging. Think of it as a safe space for every conversation.",
       },
       {
         question: "Who is Affinity Echo for?",
         answer:
-          "Affinity Echo is for professionals at any career level who want to connect with others who share similar experiences — whether that's navigating corporate culture, dealing with workplace challenges, finding mentors, or simply having honest conversations without fear of judgment.",
+          "Affinity Echo is for anyone who wants a safe place to be heard — students, parents, professionals, creators, newcomers to a country — wherever you live. Talk through exams, money, identity, relationships or work with people who share your experiences, find mentors, or simply have honest conversations without fear of judgment.",
       },
       {
         question: "Is Affinity Echo free to use?",
@@ -48,12 +48,12 @@ const faqSections: {
       {
         question: "How do I create an account?",
         answer:
-          "You can sign up with your email address or use Google Sign-In. After creating your account, you'll complete a short onboarding process where you select your career level, company type, and affinity communities. The whole process takes about 2 minutes.",
+          "You can sign up with your email address or use Google Sign-In. After creating your account, you'll complete a short onboarding process where you add your country, optionally your school or company, and the communities that matter to you. The whole process takes about 2 minutes.",
       },
       {
         question: "What happens during onboarding?",
         answer:
-          "Onboarding has three quick steps: (1) Enter your name and demographic info, (2) Select your company type, and (3) Choose affinity communities that matter to you. This helps us personalize your feed and connect you with relevant forums and people.",
+          "Onboarding has three quick steps: (1) Tell us about yourself, including your country, (2) School & work, where your school and company are both optional, and (3) Choose the communities that matter to you. This helps us personalize your feed and connect you with relevant forums and people.",
       },
       {
         question: "Can I sign up with Google?",
@@ -79,9 +79,9 @@ const faqSections: {
           "Identity reveal lets you share your real name with a specific person in direct messages. It requires mutual consent — both parties must agree. Revealing to one person doesn't affect your anonymity anywhere else on the platform. It's a great way to build trust in mentorship or 1-on-1 connections.",
       },
       {
-        question: "Can my employer see my posts?",
+        question: "If I add a company, can my employer see my posts?",
         answer:
-          "No. Your company affiliation is encrypted and only used for matching you with relevant communities. Your employer cannot see your posts, and we will never share your activity with any employer. We don't even store your company name in plain text.",
+          "No. Adding a company is optional. If you add one, it is encrypted and only used for matching you with relevant communities. Your employer cannot see your posts, and we will never share your activity with any employer. We don't even store your company name in plain text.",
       },
       {
         question: "Can other users figure out who I am?",
@@ -109,7 +109,7 @@ const faqSections: {
       {
         question: "What are forums?",
         answer:
-          "Forums are permanent discussion spaces organized by topic — like \"Tech Careers\", \"Leadership\", or \"Work-Life Balance\". You can browse topics, create new discussions, comment, and react. Forums are great for ongoing conversations that stay relevant over time.",
+          "Forums are permanent discussion spaces organized by topic — like \"Mental Health & Wellbeing\", \"Money & Life\", or \"Career Growth\". You can browse topics, create new discussions, comment, and react. Forums are great for ongoing conversations that stay relevant over time.",
       },
       {
         question: "What are Nooks and how are they different from forums?",
