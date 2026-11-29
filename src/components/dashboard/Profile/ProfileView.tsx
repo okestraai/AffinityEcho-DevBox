@@ -205,9 +205,16 @@ export function ProfileView() {
       const cached = sessionStorage.getItem(cacheKey);
       if (cached) { setDisplayName(cached); return; }
       try {
+        // The API now sends plain names; only older stored values still need decrypting.
+        const plainOrDecrypted = (value?: string | null) =>
+          !value
+            ? Promise.resolve('')
+            : /^[A-Za-z0-9+/=]{24,}$/.test(value)
+              ? DecryptData({ encryptedData: value }).then(r => r?.decryptedData ?? '')
+              : Promise.resolve(value);
         const [first, last] = await Promise.all([
-          user.first_name ? DecryptData({ encryptedData: user.first_name }).then(r => r?.decryptedData ?? '') : Promise.resolve(''),
-          user.last_name ? DecryptData({ encryptedData: user.last_name }).then(r => r?.decryptedData ?? '') : Promise.resolve(''),
+          plainOrDecrypted(user.first_name),
+          plainOrDecrypted(user.last_name),
         ]);
         const full = `${first} ${last}`.trim();
         if (full) {
