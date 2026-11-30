@@ -108,10 +108,10 @@ export function SolutionPage() {
 
       {/* Closing CTA */}
       <div className="mt-14 rounded-2xl bg-gradient-to-r from-purple-600 to-blue-600 px-6 py-10 text-center shadow-lg sm:mt-20 sm:px-10">
-        <h2 className="text-2xl font-bold text-white sm:text-3xl">Your safe space in corporate America</h2>
+        <h2 className="text-2xl font-bold text-white sm:text-3xl">Your safe space for honest conversations</h2>
         <p className="mx-auto mt-3 max-w-xl text-sm text-purple-50 sm:text-base">
-          Connect anonymously with professionals who share your experiences. You choose if and when
-          you reveal who you are.
+          Connect anonymously with people who share your experiences. You choose if and when you
+          reveal who you are.
         </p>
         <Link
           to="/login"

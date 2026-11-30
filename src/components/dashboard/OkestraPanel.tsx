@@ -224,7 +224,7 @@ export function OkestraPanel({ isOpen, onClose, topic, comments }: OkestraPanelP
     if (contentLower.includes('mentor') || contentLower.includes('guidance') || contentLower.includes('coaching')) {
       actions.push({
         title: 'Explore Mentorship',
-        description: 'This topic relates to mentorship. Visit the Mentorship section to connect with professionals who can provide ongoing guidance.',
+        description: 'This topic relates to mentorship. Visit the Mentorship section to connect with people who can provide ongoing guidance.',
         priority: 'high',
         action: () => {
           onClose();
@@ -237,7 +237,7 @@ export function OkestraPanel({ isOpen, onClose, topic, comments }: OkestraPanelP
     if (contentLower.includes('connect') || contentLower.includes('network') || contentLower.includes('similar')) {
       actions.push({
         title: 'Connect with Participants',
-        description: 'Consider reaching out to commenters who shared valuable insights. Building connections strengthens your professional network.',
+        description: 'Consider reaching out to commenters who shared valuable insights. Building connections strengthens your support network.',
         priority: 'medium',
         action: () => {
           onClose();
@@ -263,7 +263,7 @@ export function OkestraPanel({ isOpen, onClose, topic, comments }: OkestraPanelP
     if (topic.tags.some(tag => ['career-growth', 'promotion', 'leadership'].includes(tag.toLowerCase()))) {
       actions.push({
         title: 'Document Insights',
-        description: 'This discussion contains valuable career development insights. Consider taking notes for your professional development plan.',
+        description: 'This discussion contains valuable career development insights. Consider taking notes for your own plans.',
         priority: 'low',
         actionType: 'none'
       });

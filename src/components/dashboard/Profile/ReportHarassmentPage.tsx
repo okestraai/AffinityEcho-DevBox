@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Shield, AlertTriangle, Lock, CheckCircle, FileText, User, Calendar, MapPin, Loader2, Search, X } from 'lucide-react';
-import { SubmitHarassmentReport } from '../../../../api/profileApis';
+import { SubmitHarassmentReport, GetCrisisResources } from '../../../../api/profileApis';
 import { GetConnectableUsers } from '../../../../api/messaging';
 import { showToast } from '../../../Helper/ShowToast';
 import { MSG } from '../../../constants/messages';
@@ -11,6 +11,13 @@ interface ReportedUser { id: string; username: string; display_name?: string; av
 export function ReportHarassmentPage() {
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
+  // The emergency number for the member's country; null means "your local emergency number".
+  const [emergencyNumber, setEmergencyNumber] = useState<string | null>(null);
+  useEffect(() => {
+    GetCrisisResources()
+      .then((data: { emergency?: { number?: string | null } } | null) => setEmergencyNumber(data?.emergency?.number ?? null))
+      .catch(() => {});
+  }, []);
   const [formData, setFormData] = useState({
     incidentType: '',
     description: '',
@@ -215,7 +222,7 @@ export function ReportHarassmentPage() {
               <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold">Report Harassment</h1>
             </div>
             <p className="text-red-100 text-sm sm:text-base">
-              Safe, confidential reporting for workplace harassment and discrimination
+              Safe, confidential reporting for harassment and discrimination
             </p>
           </div>
 
@@ -226,10 +233,10 @@ export function ReportHarassmentPage() {
                 <div>
                   <h3 className="font-semibold text-red-900 mb-1 text-sm sm:text-base">Immediate Danger</h3>
                   <p className="text-xs sm:text-sm text-red-700 mb-2">
-                    If you are in immediate danger, please call 911 or your local emergency services.
+                    If you are in immediate danger, please call {emergencyNumber ?? 'your local emergency number'}.
                   </p>
                   <p className="text-xs sm:text-sm text-red-700">
-                    For urgent mental health support: <strong>988 Suicide & Crisis Lifeline</strong>
+                    For urgent mental health support, see <button type="button" onClick={() => navigate('/crisis-resources')} className="font-semibold underline">Crisis Resources</button>.
                   </p>
                 </div>
               </div>

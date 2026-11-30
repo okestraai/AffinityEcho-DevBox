@@ -74,6 +74,7 @@ export const GetAdminUsers = async (
     role?: string;
     status?: string;
     provider?: string;
+    student?: string;
     sortBy?: string;
     sortOrder?: string;
   } = {},
@@ -296,13 +297,54 @@ export const ExportContent = async (params: {
   return res;
 };
 
+/* ─── Companies ─── */
+export interface AdminCompany {
+  id: string;
+  name: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export const GetAdminCompanies = async (): Promise<AdminCompany[]> => {
+  const api = getAuthInstance();
+  return unwrap(await api.get(`${BASE}/companies`));
+};
+
+export const GetCompanySuggestions = async (): Promise<{ name: string; members: number }[]> => {
+  const api = getAuthInstance();
+  return unwrap(await api.get(`${BASE}/companies/suggestions`));
+};
+
+export const AddCompany = async (
+  name: string,
+): Promise<{ company: AdminCompany; membersMoved: number }> => {
+  const api = getAuthInstance();
+  return unwrap(await api.post(`${BASE}/companies`, { name }));
+};
+
+export const SetCompanyActive = async (companyId: string, isActive: boolean) => {
+  const api = getAuthInstance();
+  return unwrap(await api.patch(`${BASE}/companies/${companyId}`, { is_active: isActive }));
+};
+
+// Takes a member out of Students; their school is kept as a past school.
+export const RemoveStudentStatus = async (userId: string) => {
+  const api = getAuthInstance();
+  const res = await api.post(`${BASE}/users/${userId}/student-status/remove`);
+  return unwrap(res);
+};
+
 /* ─── 5. Forums ─── */
 export const GetAdminForums = async (
   params: {
     page?: number;
     limit?: number;
     type?: string;
+    space?: string;
     search?: string;
+    sortBy?: string;
+    sortOrder?: string;
   } = {},
 ) => {
   const api = getAuthInstance();
@@ -341,6 +383,34 @@ export const UpdateForum = async (
 ) => {
   const api = getAuthInstance();
   const res = await api.patch(`${BASE}/forums/${forumId}`, payload);
+  return unwrap(res);
+};
+
+// Sets the order of a space's forums. No space and no shared means Global.
+export const ReorderForums = async (payload: {
+  space?: string;
+  shared?: boolean;
+  forum_ids: string[];
+}) => {
+  const api = getAuthInstance();
+  const res = await api.post(`${BASE}/forums/reorder`, payload);
+  return unwrap(res);
+};
+
+export const GetForumLabels = async (space?: string) => {
+  const api = getAuthInstance();
+  const res = await api.get(`${BASE}/forums/labels${buildQS({ space })}`);
+  return res.data; // { success, data: [{ label, topics }] }
+};
+
+export const PromoteForumLabel = async (payload: {
+  space?: string;
+  label: string;
+  name?: string;
+  icon?: string;
+}) => {
+  const api = getAuthInstance();
+  const res = await api.post(`${BASE}/forums/labels/promote`, payload);
   return unwrap(res);
 };
 
@@ -525,7 +595,7 @@ export const GetAdminSettings = async () => {
 };
 
 export const UpdateAdminSettings = async (
-  key: 'general' | 'security' | 'notifications' | 'moderation',
+  key: 'general' | 'security' | 'notifications' | 'moderation' | 'events' | 'storage',
   data: Record<string, unknown>,
 ) => {
   const api = getAuthInstance();
@@ -720,4 +790,66 @@ export const GetAIDisagreements = async (
   const api = getAuthInstance();
   const res = await api.get(`${BASE}/moderation/disagreements${buildQS(params)}`);
   return res.data;
+};
+
+/* ─── Events ─── */
+export interface AdminEvent {
+  id: string;
+  slug: string;
+  title: string;
+  mode: string;
+  starts_at: string;
+  venue_city: string | null;
+  organiser_name: string;
+  status: string;
+  host_id: string;
+  removed_reason: string | null;
+  reports: { reason: string; created_at: string }[];
+}
+
+export const GetAdminEvents = async (params: { status?: string; reported?: string; page?: number; limit?: number } = {}) => {
+  const api = getAuthInstance();
+  const res = await api.get(`${BASE}/events${buildQS(params)}`);
+  return res.data as { success: boolean; data: AdminEvent[]; meta: { page: number; limit: number; total: number } };
+};
+
+export interface EventFunnel {
+  days: number;
+  linkOpens: number;
+  codesRequested: number;
+  codesVerified: number;
+  newAccounts: number;
+  registrations: number;
+  onboardingStarted: number;
+  onboarded: number;
+  onboardedIn7Days: number;
+  eventsCreated: number;
+  guestsNotified: number;
+  allSignups: number;
+  rates: {
+    openToCode: number | null;
+    codeToVerified: number | null;
+    newAccountsOnboardedIn7Days: number | null;
+    signupsFromEvents: number | null;
+  };
+}
+
+export const GetEventFunnel = async (days = 30): Promise<EventFunnel> => {
+  const api = getAuthInstance();
+  return unwrap(await api.get(`${BASE}/events/funnel?days=${days}`));
+};
+
+export const RemoveAdminEvent = async (eventId: string, reason: string) => {
+  const api = getAuthInstance();
+  return unwrap(await api.post(`${BASE}/events/${eventId}/remove`, { reason }));
+};
+
+export const DismissEventReports = async (eventId: string) => {
+  const api = getAuthInstance();
+  return unwrap(await api.post(`${BASE}/events/${eventId}/reports/dismiss`));
+};
+
+export const StopEventHost = async (userId: string, reason: string) => {
+  const api = getAuthInstance();
+  return unwrap(await api.post(`${BASE}/events/hosts/${userId}/stop`, { reason }));
 };

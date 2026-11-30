@@ -168,7 +168,7 @@ export function ForumTopicsMode(props: any) {
                 Global Forums
               </h1>
               <p className="text-gray-600">
-                Connect with professionals worldwide
+                Connect with people worldwide
               </p>
             </div>
           </div>

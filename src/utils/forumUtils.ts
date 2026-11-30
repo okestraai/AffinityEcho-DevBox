@@ -27,7 +27,7 @@ export const formatLastActivity = (
     if (diffInMonths < 12) return `${diffInMonths}mo ago`;
 
     // For dates older than a year, show the actual date
-    return date.toLocaleDateString("en-US", {
+    return date.toLocaleDateString(undefined, {
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -44,7 +44,7 @@ export const formatLastActivity = (
 export const formatCreatedDate = (date: string | Date): string => {
   try {
     const dateObj = typeof date === "string" ? new Date(date) : date;
-    return dateObj.toLocaleDateString("en-US", {
+    return dateObj.toLocaleDateString(undefined, {
       year: "numeric",
       month: "long",
       day: "numeric",
@@ -213,6 +213,7 @@ export const sortTopics = (
 
 interface ApiTopicResponse {
   id: string;
+  label?: string | null;
   title: string;
   content: string;
   user_id: string;
@@ -240,6 +241,7 @@ interface ApiTopicResponse {
 
 interface TransformedTopic {
   id: string;
+  label?: string | null;
   title: string;
   content: string;
   author: { id: string; username: string; avatar: string };
@@ -296,6 +298,7 @@ export const transformTopicFromAPI = (apiTopic: ApiTopicResponse): TransformedTo
     createdAt: apiTopic.created_at,
     lastActivity: apiTopic.last_activity_at,
     forum: apiTopic.forum,
+    label: apiTopic.label ?? null,
   };
 };
 

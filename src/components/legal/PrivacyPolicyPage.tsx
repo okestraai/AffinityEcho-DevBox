@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, Shield, Lock, Eye, Database, Share2, Clock, Download, Cookie, UserCheck, Bell, Mail } from "lucide-react";
+import { ArrowLeft, Shield, Lock, Eye, Database, Share2, Clock, Download, Cookie, UserCheck, Bell, Mail, Globe } from "lucide-react";
 
 const sections = [
   {
@@ -14,7 +14,7 @@ const sections = [
       },
       {
         subtitle: "Onboarding Information",
-        text: "During onboarding, you may provide demographic information (career level, company type), affinity group preferences, and professional details to personalize your experience.",
+        text: "During onboarding, you provide your country and may provide demographic information (life or career stage), your school or company if you choose to add one, and affinity group preferences to personalize your experience.",
       },
       {
         subtitle: "Content You Create",
@@ -133,6 +133,14 @@ const sections = [
     content:
       "We may update this Privacy Policy periodically. We will notify you of material changes via email or in-app notification. Continued use after changes constitutes acceptance.",
   },
+  {
+    icon: Globe,
+    color: "from-teal-100 to-cyan-100",
+    iconColor: "text-teal-600",
+    title: "12. International Users and Data Transfers",
+    content:
+      "Affinity Echo is used by people in many countries. Your information may be stored and processed in countries other than the one you live in, including where our service providers operate. When we transfer personal information across borders, we use appropriate safeguards required by applicable data protection laws, such as the GDPR, the UK GDPR and the Nigeria Data Protection Act. You can exercise the rights described in this policy wherever you live.",
+  },
 ];
 
 export function PrivacyPolicyPage() {
@@ -174,7 +182,7 @@ export function PrivacyPolicyPage() {
             Privacy Policy
           </h1>
           <p className="text-gray-500 text-sm">
-            Last updated: March 25, 2026
+            Last updated: November 29, 2026
           </p>
           <p className="text-gray-600 text-sm sm:text-base mt-3 max-w-xl mx-auto">
             Your privacy is fundamental to Affinity Echo. This policy explains

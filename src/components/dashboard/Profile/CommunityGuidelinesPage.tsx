@@ -77,9 +77,9 @@ export function CommunityGuidelinesPage() {
           ]
         },
         {
-          subtitle: 'Professional Conduct',
+          subtitle: 'Respectful Conduct',
           points: [
-            'Maintain professional standards even in difficult conversations',
+            'Stay respectful even in difficult conversations',
             'Disagree respectfully without personal attacks',
             'Take heated discussions to private messages when needed',
             'Apologize when you make mistakes'
@@ -90,7 +90,7 @@ export function CommunityGuidelinesPage() {
           points: [
             'Respect the confidentiality of what\'s shared in the community',
             'Don\'t share identifying information about others',
-            'Keep workplace specifics vague to protect anonymity',
+            'Keep identifying details, like your workplace or school, vague to protect anonymity',
             'Think twice before sharing screenshots or content outside the platform'
           ]
         }
@@ -177,7 +177,7 @@ export function CommunityGuidelinesPage() {
           points: [
             'Keep discussions relevant to your company\'s culture and challenges',
             'Be extra cautious about identifying details',
-            'Don\'t use forums to escalate workplace disputes',
+            'Don\'t use forums to escalate personal or workplace disputes',
             'Focus on peer support, not official HR processes'
           ]
         },
@@ -186,7 +186,7 @@ export function CommunityGuidelinesPage() {
           points: [
             'Remember that members come from different companies and industries',
             'Provide context when sharing company-specific experiences',
-            'Be open to different workplace cultures and practices',
+            'Be open to different cultures, backgrounds and ways of life',
             'Look for universal insights that apply across contexts'
           ]
         },
@@ -275,8 +275,8 @@ export function CommunityGuidelinesPage() {
             <div className="bg-blue-50 border border-blue-200 rounded-xl p-4 sm:p-6 mb-6 sm:mb-8">
               <h2 className="text-lg sm:text-xl font-bold text-gray-900 mb-3">Our Commitment</h2>
               <p className="text-gray-700 leading-relaxed mb-4">
-                This platform exists to provide a safe, anonymous space for underrepresented professionals to connect,
-                support each other, and navigate workplace challenges. These guidelines help us maintain a community where
+                This platform exists to provide a safe space for every conversation: an anonymous place where people
+                anywhere can connect, support each other, and talk honestly about what matters. These guidelines help us maintain a community where
                 everyone feels welcomed, heard, and respected.
               </p>
               <p className="text-gray-700 leading-relaxed">

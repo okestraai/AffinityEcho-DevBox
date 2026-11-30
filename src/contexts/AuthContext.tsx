@@ -41,6 +41,8 @@ export interface User {
     careerLevel?: string;
     company?: string;
     affinityTags?: string[];
+    ethnicities?: string[];
+    school?: string | null;
   };
   basicProfile?: {
     bio?: string;
@@ -54,8 +56,14 @@ export interface User {
     affinityTags?: string[];
   };
   is_company_verified?: boolean;
+  country_code?: string | null;
+  country_prompt_dismissed_at?: string | null;
+  is_student?: boolean;
+  expected_grad_year?: number | null;
+  show_school?: boolean;
 }
 
+import { takeReturnTo } from "../utils/returnTo";
 interface LoginResponseData {
   access_token: string;
   refresh_token: string;
@@ -90,6 +98,23 @@ interface AuthContextType {
   loadUser: () => Promise<void>;
   updateUser: (updates: Partial<User>) => void;
   completeOnboarding: (data?: unknown) => Promise<void>;
+  signInWithCode: (data: CodeSignInData) => Promise<User | null>;
+}
+
+// What a successful email code sign-in returns.
+export interface CodeSignInData {
+  access_token: string;
+  refresh_token: string;
+  created?: boolean;
+  user: {
+    id: string;
+    email: string;
+    username: string;
+    role: "user" | "admin" | "super_admin";
+    has_completed_onboarding: boolean;
+    is_deactivated?: boolean;
+    has_password?: boolean;
+  };
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -237,6 +262,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
         demographics?: User['demographics'];
         basicProfile?: User['basicProfile'];
         is_company_verified?: boolean; isCompanyVerified?: boolean;
+        country_code?: string | null; country_prompt_dismissed_at?: string | null;
+        is_student?: boolean; expected_grad_year?: number | null; show_school?: boolean;
       };
       let userData = res as RawUserData;
 
@@ -270,6 +297,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
           demographics: userData.demographics || {},
           basicProfile: userData.basicProfile || undefined,
           is_company_verified: userData.is_company_verified ?? userData.isCompanyVerified ?? false,
+          country_code: userData.country_code ?? null,
+          country_prompt_dismissed_at: userData.country_prompt_dismissed_at ?? null,
+          is_student: !!userData.is_student,
+          expected_grad_year: userData.expected_grad_year ?? null,
+          show_school: !!userData.show_school,
         };
 
 
@@ -406,6 +438,23 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
     }
   };
 
+  // Code sign-in: the caller decides where to go next, so a guest can stay on the event page.
+  const signInWithCode = async (data: CodeSignInData): Promise<User | null> => {
+    saveTokens(data.access_token, data.refresh_token);
+    setUser({
+      id: data.user.id,
+      email: data.user.email,
+      username: data.user.username,
+      avatar: null,
+      role: data.user.role,
+      permissions: [],
+      has_completed_onboarding: data.user.has_completed_onboarding,
+      is_deactivated: data.user.is_deactivated,
+      demographics: {},
+    } as User);
+    return loadUser();
+  };
+
   const signup = async (email: string, password: string, termsAccepted?: boolean) => {
     setActionLoading(true);
     try {
@@ -516,8 +565,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
 
       showToast(MSG.AUTH.ONBOARDING_COMPLETE, "success");
 
-      // After onboarding, redirect based on role
-      if (user?.role === "admin" || user?.role === "super_admin") {
+      // Someone who joined through an event goes back to it.
+      const returnTo = takeReturnTo();
+      if (returnTo) {
+        navigate(returnTo, { replace: true });
+      } else if (user?.role === "admin" || user?.role === "super_admin") {
         navigate("/admin", { replace: true });
       } else {
         navigate("/dashboard", { replace: true });
@@ -558,6 +610,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
         loadUser,
         updateUser,
         completeOnboarding,
+        signInWithCode,
       }}
     >
       {children}

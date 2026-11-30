@@ -18,7 +18,7 @@ const organisation = {
   url: BASE_URL,
   logo: OG_IMAGE,
   description:
-    'An anonymous-first professional networking platform for underrepresented communities in tech.',
+    'An anonymous community where anyone, anywhere can talk openly about life, identity, wellbeing, relationships and work.',
 };
 
 function breadcrumb(name, path) {
@@ -69,14 +69,14 @@ function ssrBodyFor(s) {
 export function buildRoutes(solutions) {
   const home = {
     path: '/',
-    title: 'Affinity Echo — Anonymous Professional Community for Tech',
+    title: 'Affinity Echo — Anonymous Safe Space for Honest Conversations',
     description:
-      'Connect anonymously with professionals who share your experiences. Anonymous forums, safe spaces, mentorship matching and encrypted messaging — you choose if and when you reveal your identity.',
+      'An anonymous community where anyone, anywhere can talk openly about life, identity, wellbeing, relationships and work — find mentors, join forums and pop-up Nooks without revealing who you are.',
     jsonLd: [organisation],
     ssrBody:
-      '<main><h1>Your Safe Space in Corporate America</h1>' +
-      '<p>Connect anonymously with professionals who share your experiences. Find mentorship, ' +
-      'support, and community — without ever revealing your identity.</p></main>',
+      '<main><h1>A safe space for every conversation.</h1>' +
+      '<p>Talk honestly about the things that matter — life, identity, wellbeing, relationships, ' +
+      'money, work — with people who get it. Anonymous by default. Open to everyone, everywhere.</p></main>',
   };
 
   const solutionRoutes = solutions.map((s) => ({

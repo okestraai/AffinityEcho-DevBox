@@ -184,8 +184,8 @@ export function MentorshipModal({
                 Become a Mentor
               </h3>
               <p className="text-sm text-gray-600 mb-3">
-                Help others in your field while building meaningful professional
-                relationships.
+                Help others who are where you once were, and build meaningful
+                connections.
               </p>
               <button
                 onClick={onBecomeMentor}
