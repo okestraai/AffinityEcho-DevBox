@@ -48,9 +48,9 @@ const esc = (s) =>
   String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /**
- * The crawler-visible body. React replaces this the moment it mounts, so it is never seen by a
- * human — it exists so a bot without JS, and an AI answer engine, read the real content instead of
- * an empty <div id="root">.
+ * The crawler-visible body. It exists so a bot without JS, and an AI answer engine, read the real
+ * content instead of an empty <div id="root">. The browser paints it before React mounts, so
+ * prerender.mjs wraps it in a visually hidden `data-prerender` container.
  */
 function ssrBodyFor(s) {
   const sections = s.sections

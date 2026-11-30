@@ -49,6 +49,22 @@
     <link rel="icon" type="image/png" href="/affinity-echo-logo-hd.png" />
     <link rel="apple-touch-icon" href="/affinity-echo-logo-hd.png" />
 
+    <!-- The build prerenders page content into #root for crawlers. It paints before the app
+         script runs, so keep it visually hidden (still read by crawlers and screen readers). -->
+    <style>
+      [data-prerender] {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+    </style>
+
     <!-- Security -->
     <meta
       http-equiv="Content-Security-Policy"

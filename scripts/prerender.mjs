@@ -110,8 +110,13 @@ const template = readFileSync(join(dist, 'index.html'), 'utf-8');
 
 for (const route of routes) {
   let html = applyHead(template, route);
-  // React's createRoot replaces the container's children on mount, so this is crawler-only.
-  html = html.replace('<div id="root"></div>', `<div id="root">${route.ssrBody}</div>`);
+  // React's createRoot replaces the container's children on mount, but the browser paints this
+  // HTML before the app script runs. The `data-prerender` wrapper is visually hidden by an inline
+  // rule in index.html, so crawlers and screen readers get the content and visitors never see it.
+  html = html.replace(
+    '<div id="root"></div>',
+    `<div id="root"><div data-prerender>${route.ssrBody}</div></div>`,
+  );
 
   const outDir = route.path === '/' ? dist : join(dist, route.path);
   mkdirSync(outDir, { recursive: true });
