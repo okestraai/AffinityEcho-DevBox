@@ -163,6 +163,14 @@ const NAV_ITEMS: NavItem[] = [
     superAdminOnly: true,
     section: "System",
   },
+  {
+    // Every admin can view settings (events, storage, geofencing); the server lets only
+    // super admins save them.
+    to: "/admin/settings",
+    label: "Settings",
+    icon: <Settings className="w-4.5 h-4.5" />,
+    section: "System",
+  },
 ];
 
 const ADMIN_ROLES = ["admin", "super_admin"];
