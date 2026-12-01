@@ -599,12 +599,74 @@ export const GetAdminSettings = async () => {
 };
 
 export const UpdateAdminSettings = async (
-  key: 'general' | 'security' | 'notifications' | 'moderation' | 'events' | 'storage' | 'geofence',
+  key: 'general' | 'security' | 'notifications' | 'moderation' | 'events' | 'storage' | 'geofence' | 'agents',
   data: Record<string, unknown>,
 ) => {
   const api = getAuthInstance();
   const res = await api.put(`${BASE}/settings/${key}`, data);
   return unwrap(res);
+};
+
+/* ─── Beta activity agents ─── */
+
+export type AgentName = 'forum' | 'nook' | 'feed' | 'conversation' | 'engagement';
+
+export interface AgentQuotas {
+  topics: number;
+  nooks: number;
+  posts: number;
+  comments: number;
+  engagements: number;
+}
+
+export interface AgentRunCount {
+  planned: number;
+  done: number;
+  failed: number;
+  skipped: number;
+}
+
+export interface AgentRun {
+  id: string;
+  started_at: string;
+  finished_at: string | null;
+  dry_run: boolean;
+  trigger: 'schedule' | 'manual';
+  status: 'running' | 'done' | 'failed' | 'stopped';
+  counts: Partial<Record<AgentName, AgentRunCount>>;
+  errors: string[];
+}
+
+export interface AgentAction {
+  id: string;
+  agent: AgentName | string;
+  action: string;
+  persona_username: string | null;
+  target_type: string | null;
+  created_id: string | null;
+  status: 'done' | 'failed' | 'skipped' | 'dry_run';
+  error: string | null;
+  preview: string | null;
+  created_at: string;
+}
+
+// Starts a run in the background. A dry run writes nothing; it only shows what would be posted.
+export const RunAgents = async (body: { dryRun?: boolean; quotas?: Partial<AgentQuotas> }) => {
+  const api = getAuthInstance();
+  const res = await api.post(`${BASE}/agents/run`, body);
+  return unwrap(res) as { runId: string };
+};
+
+export const GetAgentRuns = async (limit = 10) => {
+  const api = getAuthInstance();
+  const res = await api.get(`${BASE}/agents/runs`, { params: { limit } });
+  return (unwrap(res) ?? []) as AgentRun[];
+};
+
+export const GetAgentActions = async (runId: string, limit = 50) => {
+  const api = getAuthInstance();
+  const res = await api.get(`${BASE}/agents/actions`, { params: { runId, limit } });
+  return (unwrap(res) ?? []) as AgentAction[];
 };
 
 /* ─── 9. Admin Permissions (super_admin only) ─── */

@@ -18,11 +18,13 @@ import {
   CalendarDays,
   HardDrive,
   MapPin,
+  Bot,
 } from 'lucide-react';
 import { GetAdminSettings, UpdateAdminSettings } from '../../../api/adminApis';
 import { SectionCard, ToggleRow } from '../components/SettingsUI';
 import { GeofencePanel } from '../components/GeofencePanel';
 import { geofenceRuleProblem, type GeofenceSettings } from '../../constants/geo';
+import { AgentsPanel, AGENT_DEFAULTS, editableAgents, type AgentSettings } from '../components/AgentsPanel';
 
 // ── Interfaces match the backend JSONB fields exactly ─────────────────────
 
@@ -179,6 +181,7 @@ const DEFAULTS = {
   } as EventSettings,
   storage: { cover_storage: 'database' } as StorageSettings,
   geofence: { ip_enabled: false, rules: [] } as GeofenceSettings,
+  agents: AGENT_DEFAULTS as AgentSettings,
 };
 
 const NAV = [
@@ -189,6 +192,7 @@ const NAV = [
   { id: 'events',        label: 'Events',         icon: CalendarDays, desc: 'Hosting and covers' },
   { id: 'storage',       label: 'Storage',        icon: HardDrive, desc: 'Where pictures are kept' },
   { id: 'geofence',      label: 'Geofencing',     icon: MapPin,  desc: 'Regions and countries' },
+  { id: 'agents',        label: 'Activity agents', icon: Bot,    desc: 'Beta test activity' },
 ] as const;
 
 type SectionId = typeof NAV[number]['id'];
@@ -206,6 +210,9 @@ export function SettingsPage() {
   const [events, setEvents] = useState<EventSettings>(DEFAULTS.events);
   const [storage, setStorage] = useState<StorageSettings>(DEFAULTS.storage);
   const [geofence, setGeofence] = useState<GeofenceSettings>(DEFAULTS.geofence);
+  const [agents, setAgents] = useState<AgentSettings>(DEFAULTS.agents);
+  // Set on the server; only its size is shown and it's never sent back.
+  const [testerCount, setTesterCount] = useState(0);
   const [storageStatus, setStorageStatus] = useState<StorageStatus>({ bucketReady: false, bucketName: null });
   const [saveError, setSaveError] = useState<string | null>(null);
   // What the server last had for each section, so only changed sections are sent.
@@ -223,9 +230,13 @@ export function SettingsPage() {
         if (data?.storage)       setStorage(s => ({ ...s, ...data.storage }));
         if (data?.geofence)      setGeofence(g => ({ ...g, ...data.geofence }));
         if (data?.storage_status) setStorageStatus(data.storage_status);
+        if (data?.agents) setAgents(editableAgents(data.agents));
+        setTesterCount(Array.isArray(data?.agents?.tester_user_ids) ? data.agents.tester_user_ids.length : 0);
         const asSaved: Record<string, string> = {};
         for (const [key, base] of Object.entries(DEFAULTS))
           asSaved[key] = JSON.stringify({ ...base, ...(data?.[key] ?? {}) });
+        // Agents compare on the editable keys only, the same shape the page sends.
+        asSaved.agents = JSON.stringify(editableAgents(data?.agents));
         setSavedAs(asSaved);
       })
       .catch(() => {/* keep defaults on error */});
@@ -242,7 +253,7 @@ export function SettingsPage() {
     setIsSaving(true);
     setSaveError(null);
     try {
-      const sections = { general, security, notifications, moderation, events, storage, geofence };
+      const sections = { general, security, notifications, moderation, events, storage, geofence, agents: editableAgents(agents) };
       const changed = (Object.entries(sections) as [keyof typeof sections, object][]).filter(
         ([key, value]) => JSON.stringify(value) !== savedAs[key],
       );
@@ -828,6 +839,9 @@ export function SettingsPage() {
           {/* ── Geofencing ── */}
           {active === 'geofence' && <GeofencePanel value={geofence} onChange={setGeofence} />}
 
+          {/* ── Activity agents ── */}
+          {active === 'agents' && <AgentsPanel value={agents} onChange={setAgents} testerCount={testerCount} />}
+
         </div>
       </div>
 
@@ -861,6 +875,7 @@ export function SettingsPage() {
                   setEvents(DEFAULTS.events);
                   setStorage(DEFAULTS.storage);
                   setGeofence(DEFAULTS.geofence);
+                  setAgents(DEFAULTS.agents);
                   setShowResetConfirm(false);
                 }}
                 className="flex-1 px-4 py-2.5 bg-red-600 text-white rounded-xl text-sm font-medium hover:bg-red-700 transition-colors"
