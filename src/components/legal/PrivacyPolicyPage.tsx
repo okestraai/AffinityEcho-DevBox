@@ -24,6 +24,10 @@ const sections = [
         subtitle: "Usage Data",
         text: "We collect information about how you interact with the Platform, including pages visited, features used, and timestamps.",
       },
+      {
+        subtitle: "Approximate Location",
+        text: "We work out the country and continent you connect from using your IP address, so we can offer the right sections and safety resources where you are. We keep only the country of your most recent visit, never your IP address.",
+      },
     ],
   },
   {
@@ -182,7 +186,7 @@ export function PrivacyPolicyPage() {
             Privacy Policy
           </h1>
           <p className="text-gray-500 text-sm">
-            Last updated: November 29, 2026
+            Last updated: November 30, 2026
           </p>
           <p className="text-gray-600 text-sm sm:text-base mt-3 max-w-xl mx-auto">
             Your privacy is fundamental to Affinity Echo. This policy explains

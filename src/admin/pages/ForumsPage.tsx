@@ -7,8 +7,9 @@ import {
 import { GetAdminForums, CreateForum, UpdateForum, DeleteForum, ExportForums, ReorderForums, GetForumLabels, PromoteForumLabel } from '../../../api/adminApis';
 import { showToast } from '../../Helper/ShowToast';
 import { MSG } from '../../constants/messages';
-import { ExportModal, ExportSuccessModal, SortDropdown, ConfirmModal, TableRowSkeleton, CountryMultiSelect } from '../components';
+import { ExportModal, ExportSuccessModal, SortDropdown, ConfirmModal, TableRowSkeleton, CountryMultiSelect, RegionChips } from '../components';
 import { countryName } from '../../constants/countries';
+import { GEO_SOURCES, regionName, sourceShort, type GeoSource } from '../../constants/geo';
 import { getApiError } from '../utils/apiError';
 import { useExport } from '../hooks/useExport';
 import type { SortOrder } from '../types';
@@ -18,8 +19,10 @@ interface Forum {
   id: string; name: string; description?: string; icon?: string;
   category?: string; scope: string; is_global: boolean;
   is_shared?: boolean; is_other_topics?: boolean; sort_order?: number;
-  // Global forums only: countries that can see it; empty means every country.
+  // Global forums only: a geofence by regions OR countries; both empty means every country.
   allowed_countries?: string[];
+  allowed_regions?: string[];
+  geo_source?: string;
   company_id?: string | null; company_name?: string | null;
   rules?: string[]; moderator_ids?: string[];
   moderator_profiles?: ModeratorProfile[];
@@ -43,6 +46,21 @@ const SORT_OPTIONS = [
   { field: 'member_count', label: 'Members' },
 ];
 
+// "Regions: Africa, Europe · IP location" / "Countries: NG, GB · Profile country" / "All countries".
+function geofenceText(forum: Pick<Forum, 'allowed_regions' | 'allowed_countries' | 'geo_source'>): string {
+  if (forum.allowed_regions?.length)
+    return `Regions: ${forum.allowed_regions.map(regionName).join(', ')} · ${sourceShort(forum.geo_source)}`;
+  if (forum.allowed_countries?.length)
+    return `Countries: ${forum.allowed_countries.join(', ')} · ${sourceShort(forum.geo_source)}`;
+  return 'All countries';
+}
+
+function geofenceTitle(forum: Pick<Forum, 'allowed_regions' | 'allowed_countries' | 'geo_source'>): string {
+  if (forum.allowed_countries?.length && !forum.allowed_regions?.length)
+    return `Countries: ${forum.allowed_countries.map(countryName).join(', ')} · ${sourceShort(forum.geo_source)}`;
+  return geofenceText(forum);
+}
+
 // ── Forum Create/Edit Modal ───────────────────────────────────────────────────
 function ForumModal({ forum, onClose, onSaved }: { forum?: Forum; onClose: () => void; onSaved: () => void }) {
   const editing = !!forum;
@@ -57,27 +75,40 @@ function ForumModal({ forum, onClose, onSaved }: { forum?: Forum; onClose: () =>
   // Featured Global forums are also listed inside every space (stored as is_shared).
   const [featured, setFeatured] = useState(forum?.is_shared ?? false);
   const canFeature = editing ? !!forum?.is_global && !forum?.is_other_topics : scope === 'global';
-  // The same Global forums can be limited to some countries.
+  // The same Global forums can be geofenced: by regions OR by countries (never both), checked
+  // against the profile country, the IP location, or either.
+  const [geoLevel, setGeoLevel] = useState<'none' | 'region' | 'country'>(
+    forum?.allowed_regions?.length ? 'region' : forum?.allowed_countries?.length ? 'country' : 'none',
+  );
+  const [regions, setRegions] = useState<string[]>(forum?.allowed_regions ?? []);
   const [countries, setCountries] = useState<string[]>(forum?.allowed_countries ?? []);
+  const [geoSource, setGeoSource] = useState<GeoSource>((forum?.geo_source as GeoSource) ?? 'profile');
+  const geofence = {
+    allowed_regions: geoLevel === 'region' ? regions : [],
+    allowed_countries: geoLevel === 'country' ? countries : [],
+    geo_source: geoSource,
+  };
   const DEFAULT_RULES = 'Be respectful and professional in all interactions\nShare experiences honestly while maintaining privacy\nSupport others and contribute constructively';
   const [rulesInput, setRulesInput] = useState(forum?.rules?.join('\n') ?? (!editing ? DEFAULT_RULES : ''));
   const [saving, setSaving] = useState(false);
 
   async function handleSave() {
     if (!name.trim()) { showToast(MSG.ADMIN.FORUM_NAME_REQUIRED, 'error'); return; }
+    if (canFeature && geoLevel === 'region' && regions.length === 0) { showToast('Pick at least one region, or choose All countries', 'error'); return; }
+    if (canFeature && geoLevel === 'country' && countries.length === 0) { showToast('Pick at least one country, or choose All countries', 'error'); return; }
     setSaving(true);
     try {
       const rules = rulesInput.split('\n').map(r => r.trim()).filter(Boolean);
       if (editing) {
         await UpdateForum(forum!.id, {
           name, description, icon, category, rules, is_locked: isLocked, is_hidden: isHidden,
-          ...(canFeature ? { featured, allowed_countries: countries } : {}),
+          ...(canFeature ? { featured, ...geofence } : {}),
         });
         showToast(MSG.ADMIN.FORUM_UPDATED, 'success');
       } else {
         await CreateForum({
           name, description, icon, category, scope, company_name: scope === 'company' ? companyName || null : null, rules,
-          ...(canFeature ? { featured, allowed_countries: countries } : {}),
+          ...(canFeature ? { featured, ...geofence } : {}),
         });
         showToast(MSG.ADMIN.FORUM_CREATED, 'success');
       }
@@ -142,7 +173,40 @@ function ForumModal({ forum, onClose, onSaved }: { forum?: Forum; onClose: () =>
             </label>
           )}
           {canFeature && (
-            <CountryMultiSelect value={countries} onChange={setCountries} label="Show in countries" />
+            <div className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="forum-geo-level" className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Geofence</label>
+                  <select
+                    id="forum-geo-level"
+                    value={geoLevel}
+                    onChange={e => setGeoLevel(e.target.value as 'none' | 'region' | 'country')}
+                    className="w-full px-3 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-purple-300 text-gray-700"
+                  >
+                    <option value="none">All countries</option>
+                    <option value="region">Regions</option>
+                    <option value="country">Countries</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="forum-geo-source" className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Location source</label>
+                  <select
+                    id="forum-geo-source"
+                    value={geoSource}
+                    onChange={e => setGeoSource(e.target.value as GeoSource)}
+                    disabled={geoLevel === 'none'}
+                    className="w-full px-3 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-purple-300 text-gray-700 disabled:opacity-50"
+                  >
+                    {GEO_SOURCES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
+                  </select>
+                </div>
+              </div>
+              {geoLevel === 'region' && <RegionChips value={regions} onChange={setRegions} label="Show in regions" />}
+              {geoLevel === 'country' && <CountryMultiSelect value={countries} onChange={setCountries} label="Show in countries" />}
+              {geoLevel !== 'none' && geoSource !== 'profile' && (
+                <p className="text-xs text-gray-500">IP location is used only while IP geofencing is on in Settings; otherwise the profile country is used.</p>
+              )}
+            </div>
           )}
           <div>
             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Rules (one per line)</label>
@@ -441,13 +505,8 @@ export function ForumsPage() {
                     )}
                     {forum.is_other_topics && <span className="ml-1 text-xs text-gray-400">catch-all</span>}
                     {forum.is_global && !forum.is_other_topics && (
-                      <div
-                        className="mt-1 text-xs text-gray-500 max-w-[220px] truncate"
-                        title={forum.allowed_countries?.length ? forum.allowed_countries.map(countryName).join(', ') : 'All countries'}
-                      >
-                        {forum.allowed_countries?.length
-                          ? `Only: ${forum.allowed_countries.join(', ')}`
-                          : 'All countries'}
+                      <div className="mt-1 text-xs text-gray-500 max-w-[240px] truncate" title={geofenceTitle(forum)}>
+                        {geofenceText(forum)}
                       </div>
                     )}
                   </td>

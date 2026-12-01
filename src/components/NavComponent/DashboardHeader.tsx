@@ -17,6 +17,8 @@ import {
 import { NotificationsDropdown } from "./NotificationsDropdown";
 import { GetConnectableUsers } from "../../../api/messaging";
 import { VerifiedBadge } from "../shared/VerifiedBadge";
+import { useAuth } from "../../hooks/useAuth";
+import { TAB_SECTION, sectionOpen } from "../../constants/geo";
 
 interface DashboardHeaderProps {
   activeTab: string;
@@ -63,6 +65,12 @@ export function DashboardHeader({
   const [showMobileSearch, setShowMobileSearch] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
   const mobileSearchRef = useRef<HTMLDivElement>(null);
+  const { user } = useAuth();
+  // Geofencing: tabs for sections closed in the member's region are hidden.
+  const navItems = desktopNavItems.filter((tab) => {
+    const section = TAB_SECTION[tab.id];
+    return !section || sectionOpen(user, section);
+  });
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
   const inactivityRef = useRef<ReturnType<typeof setTimeout>>();
 
@@ -236,7 +244,7 @@ export function DashboardHeader({
         <div className="flex items-center gap-1 md:gap-4">
           {/* Desktop nav */}
           <nav className="hidden md:flex items-center gap-2">
-            {desktopNavItems.map((tab) => {
+            {navItems.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
               return (

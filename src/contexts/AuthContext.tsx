@@ -20,6 +20,8 @@ import { showToast } from "../Helper/ShowToast";
 import { MSG } from "../constants/messages";
 import { TokenUtils } from "../utils/tokenUtils";
 import { registerSession, sessionSync } from "../utils/tabSync";
+import type { Section } from "../constants/geo";
+import { GEO_RESTRICTED_EVENT } from "../utils/geoRestricted";
 
 export interface User {
   id: string;
@@ -61,6 +63,8 @@ export interface User {
   is_student?: boolean;
   expected_grad_year?: number | null;
   show_school?: boolean;
+  /** Geofencing: false means the section is closed for this member. Missing means open. */
+  sections?: Partial<Record<Section, boolean>>;
 }
 
 import { takeReturnTo } from "../utils/returnTo";
@@ -264,6 +268,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
         is_company_verified?: boolean; isCompanyVerified?: boolean;
         country_code?: string | null; country_prompt_dismissed_at?: string | null;
         is_student?: boolean; expected_grad_year?: number | null; show_school?: boolean;
+        sections?: User['sections'];
       };
       let userData = res as RawUserData;
 
@@ -302,6 +307,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
           is_student: !!userData.is_student,
           expected_grad_year: userData.expected_grad_year ?? null,
           show_school: !!userData.show_school,
+          sections:
+            userData.sections && typeof userData.sections === "object"
+              ? userData.sections
+              : undefined,
         };
 
 
@@ -545,6 +554,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
 
   // Use of any signed-in tab keeps the admin idle clock from running out.
   const signedIn = user !== null;
+
+  // The server refused a section for this member's region: reload which sections are open.
+  const loadUserRef = useRef(loadUser);
+  loadUserRef.current = loadUser;
+  useEffect(() => {
+    if (!signedIn) return;
+    const onGeoRestricted = () => {
+      void loadUserRef.current();
+    };
+    window.addEventListener(GEO_RESTRICTED_EVENT, onGeoRestricted);
+    return () => window.removeEventListener(GEO_RESTRICTED_EVENT, onGeoRestricted);
+  }, [signedIn]);
   useEffect(() => {
     if (!signedIn) return;
     const onActivity = () => sessionSync.shareActivity();

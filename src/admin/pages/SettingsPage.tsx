@@ -1,5 +1,5 @@
 // src/admin/pages/SettingsPage.tsx
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Bell,
   Shield,
@@ -17,8 +17,12 @@ import {
   Trash2,
   CalendarDays,
   HardDrive,
+  MapPin,
 } from 'lucide-react';
 import { GetAdminSettings, UpdateAdminSettings } from '../../../api/adminApis';
+import { SectionCard, ToggleRow } from '../components/SettingsUI';
+import { GeofencePanel } from '../components/GeofencePanel';
+import { geofenceRuleProblem, type GeofenceSettings } from '../../constants/geo';
 
 // ── Interfaces match the backend JSONB fields exactly ─────────────────────
 
@@ -88,37 +92,6 @@ interface StorageStatus {
 
 const COVER_SIZES = [0.5, 1, 1.5, 2] as const;
 
-/* ─── Toggle ─── */
-function Toggle({ checked, onChange, label }: { checked: boolean; onChange: () => void; label?: string }) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked ? 'true' : 'false'}
-      aria-label={label}
-      onClick={onChange}
-      className={`relative inline-flex h-6 w-11 items-center rounded-full flex-shrink-0 transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2 ${checked ? 'bg-purple-600' : 'bg-gray-200'}`}
-    >
-      <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-md transition-transform duration-200 ease-in-out ${checked ? 'translate-x-6' : 'translate-x-1'}`} />
-    </button>
-  );
-}
-
-/* ─── ToggleRow ─── */
-function ToggleRow({ label, desc, checked, onChange, danger }: {
-  label: string; desc: string; checked: boolean; onChange: () => void; danger?: boolean;
-}) {
-  return (
-    <div className="flex items-center justify-between py-4 border-b border-gray-100 last:border-0">
-      <div className="pr-4">
-        <p className={`text-sm font-medium ${danger ? 'text-red-700' : 'text-gray-800'}`}>{label}</p>
-        <p className="text-xs text-gray-500 mt-0.5">{desc}</p>
-      </div>
-      <Toggle checked={checked} onChange={onChange} label={label} />
-    </div>
-  );
-}
-
 /* ─── NumberField ─── */
 function NumberField({ label, hint, value, onChange, min = 1, max = Infinity }: {
   label: string; hint?: string; value: number; onChange: (v: number) => void; min?: number; max?: number;
@@ -149,18 +122,6 @@ function NumberField({ label, hint, value, onChange, min = 1, max = Infinity }: 
         >+</button>
       </div>
       {hint && <p className="text-xs text-gray-400 mt-2">{hint}</p>}
-    </div>
-  );
-}
-
-/* ─── SectionCard ─── */
-function SectionCard({ title, children }: { title: string; children: React.ReactNode }) {
-  return (
-    <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-      <div className="px-5 py-3.5 border-b border-gray-100 bg-gray-50/60">
-        <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">{title}</p>
-      </div>
-      <div className="px-5">{children}</div>
     </div>
   );
 }
@@ -217,6 +178,7 @@ const DEFAULTS = {
     host_notices_enabled: true,
   } as EventSettings,
   storage: { cover_storage: 'database' } as StorageSettings,
+  geofence: { ip_enabled: false, rules: [] } as GeofenceSettings,
 };
 
 const NAV = [
@@ -226,6 +188,7 @@ const NAV = [
   { id: 'moderation',    label: 'Moderation',     icon: Flag,    desc: 'Content filtering' },
   { id: 'events',        label: 'Events',         icon: CalendarDays, desc: 'Hosting and covers' },
   { id: 'storage',       label: 'Storage',        icon: HardDrive, desc: 'Where pictures are kept' },
+  { id: 'geofence',      label: 'Geofencing',     icon: MapPin,  desc: 'Regions and countries' },
 ] as const;
 
 type SectionId = typeof NAV[number]['id'];
@@ -242,6 +205,7 @@ export function SettingsPage() {
   const [moderation, setModeration] = useState<ModerationSettings>(DEFAULTS.moderation);
   const [events, setEvents] = useState<EventSettings>(DEFAULTS.events);
   const [storage, setStorage] = useState<StorageSettings>(DEFAULTS.storage);
+  const [geofence, setGeofence] = useState<GeofenceSettings>(DEFAULTS.geofence);
   const [storageStatus, setStorageStatus] = useState<StorageStatus>({ bucketReady: false, bucketName: null });
   const [saveError, setSaveError] = useState<string | null>(null);
   // What the server last had for each section, so only changed sections are sent.
@@ -257,6 +221,7 @@ export function SettingsPage() {
         if (data?.moderation)    setModeration(m => ({ ...m, ...data.moderation }));
         if (data?.events)        setEvents(e => ({ ...e, ...data.events }));
         if (data?.storage)       setStorage(s => ({ ...s, ...data.storage }));
+        if (data?.geofence)      setGeofence(g => ({ ...g, ...data.geofence }));
         if (data?.storage_status) setStorageStatus(data.storage_status);
         const asSaved: Record<string, string> = {};
         for (const [key, base] of Object.entries(DEFAULTS))
@@ -267,10 +232,17 @@ export function SettingsPage() {
   }, []);
 
   const handleSave = async () => {
+    // Geofence rules are checked here first so a half-made rule is never sent.
+    const badRule = geofence.rules.map((r, i) => ({ r, i, problem: geofenceRuleProblem(r) })).find(x => x.problem);
+    if (badRule) {
+      setSaveError(`Geofencing — ${badRule.r.name.trim() || `Rule ${badRule.i + 1}`}: ${badRule.problem}`);
+      setActive('geofence');
+      return;
+    }
     setIsSaving(true);
     setSaveError(null);
     try {
-      const sections = { general, security, notifications, moderation, events, storage };
+      const sections = { general, security, notifications, moderation, events, storage, geofence };
       const changed = (Object.entries(sections) as [keyof typeof sections, object][]).filter(
         ([key, value]) => JSON.stringify(value) !== savedAs[key],
       );
@@ -853,6 +825,9 @@ export function SettingsPage() {
             </SectionCard>
           )}
 
+          {/* ── Geofencing ── */}
+          {active === 'geofence' && <GeofencePanel value={geofence} onChange={setGeofence} />}
+
         </div>
       </div>
 
@@ -885,6 +860,7 @@ export function SettingsPage() {
                   setModeration(DEFAULTS.moderation);
                   setEvents(DEFAULTS.events);
                   setStorage(DEFAULTS.storage);
+                  setGeofence(DEFAULTS.geofence);
                   setShowResetConfirm(false);
                 }}
                 className="flex-1 px-4 py-2.5 bg-red-600 text-white rounded-xl text-sm font-medium hover:bg-red-700 transition-colors"
