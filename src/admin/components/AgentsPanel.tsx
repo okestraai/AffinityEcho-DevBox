@@ -323,7 +323,7 @@ export function AgentsPanel({ value, onChange, testerCount }: Props) {
           </button>
         </div>
         <p className="text-xs text-gray-500 pb-3">
-          A dry run writes the content and shows it below without posting anything. Save your changes first so runs use them.
+          A run is a small sample spread over about an hour: new topics, Nooks and posts first, then replies and reactions minutes apart. A dry run writes the content and shows it below without posting anything. Save your changes first so runs use them.
         </p>
         {runError && <p className="text-sm text-red-600 pb-3" role="alert">{runError}</p>}
         {runs.length ? (
