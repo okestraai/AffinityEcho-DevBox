@@ -3,13 +3,14 @@ import { Loader2, MapPin, Plus, Trash2 } from 'lucide-react';
 import { SectionCard, Toggle, ToggleRow } from './SettingsUI';
 import { CountryMultiSelect } from './CountryMultiSelect';
 import { RegionChips } from './RegionChips';
-import { GetMyGeo, type MyGeo } from '../../../api/geoApis';
+import { GetMyGeo, type MyGeo, type SectionFence } from '../../../api/geoApis';
 import { countryName } from '../../constants/countries';
 import {
   GEO_SOURCES,
   MAX_GEOFENCE_RULES,
   SECTIONS,
   geofenceRuleProblem,
+  isRegionCode,
   regionName,
   type GeoLevel,
   type GeofenceRule,
@@ -50,7 +51,19 @@ function placeText(country: string | null, region: string | null): string {
   return parts.filter(Boolean).join(', ');
 }
 
-// Admin geofencing: the IP switch and platform rules that open sections to some regions or countries.
+// A bubble code is a region (continent) code or a country code.
+function bubbleName(code: string): string {
+  return isRegionCode(code) ? regionName(code) : countryName(code);
+}
+
+// What a member sees in one section, from /geo/me.
+export function fenceText(fence: SectionFence | undefined): string {
+  if (!fence || !fence.fenced) return 'Not fenced';
+  if (fence.inside.length) return `Your bubble: ${fence.inside.map(bubbleName).join(', ')}`;
+  return 'Outside fenced places — sees everything except their content';
+}
+
+// Admin geofencing: the IP switch and rules that limit whose content members see.
 export function GeofencePanel({ value, onChange }: Props) {
   const [me, setMe] = useState<MyGeo | null>(null);
   const [checking, setChecking] = useState(false);
@@ -84,14 +97,16 @@ export function GeofencePanel({ value, onChange }: Props) {
     }
   };
 
-  const closedForMe = me ? SECTIONS.filter(s => me.sections?.[s.id] === false) : [];
-
   return (
     <div className="space-y-4">
+      <p className="text-sm text-gray-600 bg-purple-50 border border-purple-100 rounded-xl p-4">
+        Geofencing limits whose content members see. Members in a listed place see only content posted from their own
+        place; members elsewhere don't see that place's content. Every feature stays available everywhere.
+      </p>
       <SectionCard title="IP location">
         <ToggleRow
           label="Use IP location"
-          desc="Rules and forums set to IP or Either check where members connect from (from Cloudflare). Needs Cloudflare IP Geolocation turned on. VPNs and travel change a member's IP location. When off, only the profile country is used."
+          desc="Rules set to IP or Either check where members connect from (from Cloudflare), both for the viewer and for where content was posted. Needs Cloudflare IP Geolocation turned on. VPNs and travel change a member's IP location. When off, only the profile country is used."
           checked={value.ip_enabled}
           onChange={() => onChange({ ...value, ip_enabled: !value.ip_enabled })}
         />
@@ -107,12 +122,19 @@ export function GeofencePanel({ value, onChange }: Props) {
           </button>
           {checkError && <span role="alert" className="text-red-600">{checkError}</span>}
           {me && (
-            <span data-testid="geo-me">
-              Profile: {placeText(me.profile.country, me.profile.region)} · IP: {placeText(me.ip.country, me.ip.region)}
-              {' · '}
-              {closedForMe.length ? `Closed for you: ${closedForMe.map(s => s.label).join(', ')}` : 'Every section is open for you'}
-              {' '}(saved settings)
-            </span>
+            <div data-testid="geo-me" className="w-full space-y-1">
+              <p>
+                Profile: {placeText(me.profile.country, me.profile.region)} · IP: {placeText(me.ip.country, me.ip.region)}
+                <span className="text-gray-400"> (saved settings)</span>
+              </p>
+              <ul className="text-xs text-gray-600 space-y-0.5">
+                {SECTIONS.map(s => (
+                  <li key={s.id}>
+                    <span className="font-medium text-gray-700">{s.label}:</span> {fenceText(me.sections?.[s.id])}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
         </div>
       </SectionCard>
@@ -120,11 +142,13 @@ export function GeofencePanel({ value, onChange }: Props) {
       <SectionCard title="Rules">
         <div className="py-4 space-y-4">
           <p className="text-xs text-gray-500">
-            A rule opens the sections it covers only to members in its regions or countries. Several rules on the same
-            section add up. Sections with no enabled rule stay open to everyone. Staff always see everything.
+            Each place a rule lists is its own bubble: with Africa and Europe listed, members in Africa see only African
+            content and members in Europe only European content. Members elsewhere see everything except content from
+            the listed places. Several rules on the same section all apply. Content with no known origin is visible to
+            everyone, and staff always see everything.
           </p>
           {value.rules.length === 0 && (
-            <p className="text-sm text-gray-500 bg-gray-50 rounded-xl p-4">No rules: every section is open everywhere.</p>
+            <p className="text-sm text-gray-500 bg-gray-50 rounded-xl p-4">No rules: everyone sees content from everywhere.</p>
           )}
           {value.rules.map((rule, index) => {
             const problem = geofenceRuleProblem(rule);

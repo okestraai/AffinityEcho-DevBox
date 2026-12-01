@@ -1,6 +1,4 @@
 import { Home, Users, Zap, Target, User, CalendarDays } from "lucide-react";
-import { useAuth } from "../../hooks/useAuth";
-import { TAB_SECTION, sectionOpen } from "../../constants/geo";
 
 interface Props {
   activeTab: string;
@@ -8,8 +6,7 @@ interface Props {
 }
 
 export function BottomNavigation({ activeTab, setActiveTab }: Props) {
-  const { user } = useAuth();
-  const allTabs = [
+  const tabs = [
     { id: "feeds", label: "Home", icon: Home },
     { id: "forums", label: "Forums", icon: Users },
     { id: "nooks", label: "Nooks", icon: Zap },
@@ -17,11 +14,6 @@ export function BottomNavigation({ activeTab, setActiveTab }: Props) {
     { id: "mentorship", label: "Mentors", icon: Target },
     { id: "profile", label: "Profile", icon: User },
   ];
-  // Geofencing: tabs for sections closed in the member's region are hidden.
-  const tabs = allTabs.filter((tab) => {
-    const section = TAB_SECTION[tab.id];
-    return !section || sectionOpen(user, section);
-  });
 
   return (
     <nav

@@ -117,7 +117,6 @@ interface FeedComment {
 
 import { AudiencePicker, type Audience } from "../../shared/AudiencePicker";
 import { useCompanySpace } from "../../../hooks/useCompanySpace";
-import { sectionOpen } from "../../../constants/geo";
 export function FeedsView() {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -662,8 +661,6 @@ export function FeedsView() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-6">
-      {/* Geofencing: no composer where public feed posts are closed (the server refuses them too). */}
-      {sectionOpen(user, "feed_posts") && (
       <div className="mb-6">
         <div className="bg-white rounded-xl shadow-sm p-4 mb-4">
           <div className="flex items-center gap-3">
@@ -689,7 +686,6 @@ export function FeedsView() {
           </div>
         </div>
       </div>
-      )}
 
       {showCreatePost && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">

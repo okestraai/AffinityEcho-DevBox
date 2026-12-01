@@ -1,5 +1,5 @@
-// Geofencing: sections an admin can limit by region (continent) or country.
-// The server decides; the app only hides what /auth/me says is closed.
+// Geofencing: admins limit whose CONTENT members see in each section, by region (continent) or
+// country. Every feature stays available everywhere; the server filters the content.
 
 export type Section =
   | "global_forums"
@@ -10,12 +10,12 @@ export type Section =
   | "referrals";
 
 export const SECTIONS: { id: Section; label: string }[] = [
-  { id: "global_forums", label: "Global forums" },
+  { id: "global_forums", label: "Forum topics" },
   { id: "nooks", label: "Nooks" },
+  { id: "feed_posts", label: "Public posts" },
   { id: "events", label: "Events" },
-  { id: "feed_posts", label: "Public feed posts" },
-  { id: "mentorship", label: "Mentorship" },
   { id: "referrals", label: "Referrals" },
+  { id: "mentorship", label: "Mentors" },
 ];
 
 export type GeoSource = "profile" | "ip" | "either";
@@ -53,15 +53,6 @@ export function geofenceRuleProblem(rule: GeofenceRule): string | null {
   return null;
 }
 
-// Short form for tables: Profile / IP / Either.
-export function sourceShort(source: string | null | undefined): string {
-  return source === "ip" ? "IP" : source === "either" ? "Either" : "Profile";
-}
-
-export function sourceLabel(source: string | null | undefined): string {
-  return GEO_SOURCES.find((s) => s.id === source)?.label ?? "Profile country";
-}
-
 export const GEO_SOURCES: { id: GeoSource; label: string }[] = [
   { id: "profile", label: "Profile country" },
   { id: "ip", label: "IP location" },
@@ -84,19 +75,7 @@ export function regionName(code: string | null | undefined): string {
   return REGIONS.find((r) => r.code === code)?.name ?? code;
 }
 
-export const GEO_RESTRICTED = "GEO_RESTRICTED";
-
-// A missing map or key means open: older servers don't send sections.
-export function sectionOpen(
-  user: { sections?: Partial<Record<Section, boolean>> } | null | undefined,
-  section: Section,
-): boolean {
-  return user?.sections?.[section] !== false;
+// A place code is a region (continent) code or an ISO country code.
+export function isRegionCode(code: string): boolean {
+  return REGIONS.some((r) => r.code === code);
 }
-
-// Dashboard tabs that belong to one section. Feeds and Forums mix sections, so they stay.
-export const TAB_SECTION: Record<string, Section | undefined> = {
-  nooks: "nooks",
-  events: "events",
-  mentorship: "mentorship",
-};

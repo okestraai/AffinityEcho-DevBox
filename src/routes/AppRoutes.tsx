@@ -4,7 +4,6 @@ import { Routes, Route, Navigate, useLocation, useParams } from "react-router-do
 import { useAuth } from "../hooks/useAuth";
 import ProtectedRoute from "./ProtectedRoute";
 import SignedInRoute from "./SignedInRoute";
-import SectionRoute from "./SectionRoute";
 import PublicOnlyRoute from "./publicOnlyRoute";
 import { ProtectedAdminRoute } from "../admin/layout/AdminLayout";
 import { VisitorTracker } from "../components/VisitorTracker";
@@ -385,10 +384,10 @@ const AppRoutes: React.FC = () => {
 
         {/* EVENTS — the event page is open to everyone; the rest needs sign-in, not onboarding */}
         <Route element={<EventsShell />}>
-          <Route path="/events" element={<SignedInRoute><SectionRoute section="events"><MyEventsPage /></SectionRoute></SignedInRoute>} />
-          <Route path="/events/new" element={<SignedInRoute><SectionRoute section="events"><EventFormPage /></SectionRoute></SignedInRoute>} />
-          <Route path="/events/manage/:eventId" element={<SignedInRoute><SectionRoute section="events"><HostPage /></SectionRoute></SignedInRoute>} />
-          <Route path="/events/manage/:eventId/edit" element={<SignedInRoute><SectionRoute section="events"><EventFormPage /></SectionRoute></SignedInRoute>} />
+          <Route path="/events" element={<SignedInRoute><MyEventsPage /></SignedInRoute>} />
+          <Route path="/events/new" element={<SignedInRoute><EventFormPage /></SignedInRoute>} />
+          <Route path="/events/manage/:eventId" element={<SignedInRoute><HostPage /></SignedInRoute>} />
+          <Route path="/events/manage/:eventId/edit" element={<SignedInRoute><EventFormPage /></SignedInRoute>} />
           <Route path="/events/:slug" element={<EventPage />} />
         </Route>
         <Route path="/set-password" element={<SignedInRoute><SetPasswordPage /></SignedInRoute>} />
@@ -467,11 +466,11 @@ const AppRoutes: React.FC = () => {
           <Route path="feeds/post/:postId" element={<SinglePostPage />} />
           <Route path="forums" element={<ForumsView />} />
           <Route path="forums/topic/:topicId" element={<TopicDetailPage />} />
-          <Route path="nooks" element={<SectionRoute section="nooks"><NooksView /></SectionRoute>} />
-          <Route path="nooks/:nookId" element={<SectionRoute section="nooks"><NookDetailPage /></SectionRoute>} />
+          <Route path="nooks" element={<NooksView />} />
+          <Route path="nooks/:nookId" element={<NookDetailPage />} />
           <Route path="messages" element={<MessagesView />} />
-          <Route path="mentorship" element={<SectionRoute section="mentorship"><MentorshipView /></SectionRoute>} />
-          <Route path="find-mentorship" element={<SectionRoute section="mentorship"><FindMentorshipView /></SectionRoute>} />
+          <Route path="mentorship" element={<MentorshipView />} />
+          <Route path="find-mentorship" element={<FindMentorshipView />} />
           <Route
             path="mentorship-chat"
             element={<Navigate to="messages" replace />}

@@ -3,7 +3,6 @@ import axios, { AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 import { webSocketService } from '../services/websocket.service';
 import { TokenUtils } from '../utils/tokenUtils';
 import { sessionSync } from '../utils/tabSync';
-import { handleGeoRestricted } from '../utils/geoRestricted';
 
 let isRefreshing = false;
 let failedQueue: Array<{ resolve: (value: unknown) => void; reject: (reason?: unknown) => void }> = [];
@@ -110,9 +109,6 @@ const AxiosInterceptor = (
       if (error.response?.status === 401 && accessToken && !isAuthCall(originalRequest?.url)) {
         endSessionAndGoToLogin();
       }
-
-      // A section closed for the member's region: tell them once and refresh their sections.
-      handleGeoRestricted(error);
 
       return Promise.reject(error);
     }

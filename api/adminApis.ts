@@ -363,11 +363,8 @@ export const CreateForum = async (payload: {
   rules?: string[];
   moderator_ids?: string[];
   featured?: boolean;
-  // Global forums only. A geofence is region-level OR country-level: at most one list is non-empty;
-  // both empty means every country. geo_source picks the location checked.
+  // Global forums only: countries that can see it (by profile country); empty means every country.
   allowed_countries?: string[];
-  allowed_regions?: string[];
-  geo_source?: 'profile' | 'ip' | 'either';
 }) => {
   const api = getAuthInstance();
   const res = await api.post(`${BASE}/forums`, payload);
@@ -387,8 +384,6 @@ export const UpdateForum = async (
     is_hidden?: boolean;
     featured?: boolean;
     allowed_countries?: string[];
-    allowed_regions?: string[];
-    geo_source?: 'profile' | 'ip' | 'either';
   },
 ) => {
   const api = getAuthInstance();
