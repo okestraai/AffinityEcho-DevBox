@@ -33,7 +33,7 @@ import { showToast } from "../../../Helper/ShowToast";
 import { MSG } from "../../../constants/messages";
 import { resolveAuthorName } from "../../../utils/nameUtils";
 
-import { SHARED_BADGE, STUDENTS_SPACE } from "../../../constants/spaces";
+import { STUDENTS_SPACE } from "../../../constants/spaces";
 interface ForumData {
   id: string;
   name: string;
@@ -300,14 +300,8 @@ export function ForumDetailView({
                       : `Company Forum • ${forum.company_name}`}
                   </p>
                 )}
-                {forum.is_shared ? (
-                  <p className="mt-2 inline-block text-xs font-medium text-blue-700 bg-white rounded-full px-3 py-1">
-                    {SHARED_BADGE}
-                  </p>
-                ) : (
-                  isGlobalForum && (
-                    <p className="text-blue-200 text-xs sm:text-sm mt-1">Global Forum</p>
-                  )
+                {isGlobalForum && (
+                  <p className="text-blue-200 text-xs sm:text-sm mt-1">Global Forum</p>
                 )}
               </div>
             </div>
@@ -606,7 +600,7 @@ export function ForumDetailView({
         forumName={forum.name}
         forumId={forum.id}
         companyId={forum.companyId || forum.company_name}
-        isShared={!!forum.is_shared}
+        isGlobal={isGlobalForum}
       />
     </div>
   );

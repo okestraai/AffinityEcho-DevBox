@@ -76,10 +76,10 @@ export function ForumTopicsMode(props: any) {
   const filteredGlobalForums = useMemo(
     () =>
       globalForums?.filter((forum: Record<string, unknown>) =>
-        searchTerm
+        (searchTerm
           ? (forum.name as string).toLowerCase().includes(searchTerm.toLowerCase()) ||
             (forum.description as string)?.toLowerCase().includes(searchTerm.toLowerCase())
-          : true
+          : true)
       ) ?? [],
     [globalForums, searchTerm],
   );
@@ -198,6 +198,11 @@ export function ForumTopicsMode(props: any) {
                   <h3 className="text-xl font-bold text-gray-900 group-hover:text-blue-600 transition-colors">
                     {forum.name}
                   </h3>
+                  {!!forum.is_shared && (
+                    <span className="text-[10px] font-semibold uppercase tracking-wide text-blue-700 bg-blue-50 border border-blue-200 rounded-full px-2 py-0.5">
+                      Featured
+                    </span>
+                  )}
                 </div>
                 <p className="text-gray-600 mb-4 leading-relaxed line-clamp-2 h-12">
                   {forum.description}

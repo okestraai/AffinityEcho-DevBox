@@ -1,4 +1,4 @@
-// Spaces: who can post where, Shared forums and the student check.
+// Spaces: who can post where, Global forums and the student check.
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
@@ -78,7 +78,7 @@ describe('new topic', () => {
     expect(payload.companyName).toBeUndefined();
   });
 
-  it('says a Shared forum posts to everyone, and leaves Other topics out of the forum list', async () => {
+  it('says any Global forum posts to everyone, and leaves Other topics out of the forum list', async () => {
     asUser();
     renderWithRouter(<CreateTopicModal isOpen onClose={() => {}} />);
     const user = userEvent.setup();
@@ -86,8 +86,17 @@ describe('new topic', () => {
     await waitFor(() => expect(screen.getByRole('option', { name: /Parenting/ })).toBeInTheDocument());
     // Other topics is the "no forum" choice, not a listed forum.
     expect(document.querySelector('option[value="ot"]')).toBeNull();
-    await user.selectOptions(select, 's1');
+    // A plain (not featured) Global forum reaches everyone too.
+    await user.selectOptions(select, 'g1');
     expect(screen.getByText('Posting to everyone on Affinity Echo')).toBeInTheDocument();
+    expect(screen.queryByText(/\(Shared\)/)).toBeNull();
+  });
+
+  it("doesn't say everyone for the Students audience", async () => {
+    asUser({ is_student: true });
+    renderWithRouter(<CreateTopicModal isOpen onClose={() => {}} />);
+    await userEvent.setup().click(screen.getByText('Students'));
+    expect(screen.queryByText('Posting to everyone on Affinity Echo')).toBeNull();
   });
 });
 

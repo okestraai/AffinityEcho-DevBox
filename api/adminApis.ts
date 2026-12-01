@@ -362,6 +362,9 @@ export const CreateForum = async (payload: {
   company_name?: string | null;
   rules?: string[];
   moderator_ids?: string[];
+  featured?: boolean;
+  // Global forums only; empty means every country.
+  allowed_countries?: string[];
 }) => {
   const api = getAuthInstance();
   const res = await api.post(`${BASE}/forums`, payload);
@@ -379,6 +382,8 @@ export const UpdateForum = async (
     moderator_ids?: string[];
     is_locked?: boolean;
     is_hidden?: boolean;
+    featured?: boolean;
+    allowed_countries?: string[];
   },
 ) => {
   const api = getAuthInstance();
@@ -386,10 +391,9 @@ export const UpdateForum = async (
   return unwrap(res);
 };
 
-// Sets the order of a space's forums. No space and no shared means Global.
+// Sets the order of a space's forums. No space means Global (featured forums included).
 export const ReorderForums = async (payload: {
   space?: string;
-  shared?: boolean;
   forum_ids: string[];
 }) => {
   const api = getAuthInstance();

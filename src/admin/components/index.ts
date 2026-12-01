@@ -3,6 +3,7 @@ export { ExportModal } from './ExportModal';
 export { ExportSuccessModal } from './ExportSuccessModal';
 export { SortDropdown } from './SortDropdown';
 export { ConfirmModal } from './ConfirmModal';
+export { CountryMultiSelect } from './CountryMultiSelect';
 export {
   TableRowSkeleton,
   MobileCardSkeleton,

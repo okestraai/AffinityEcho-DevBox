@@ -552,9 +552,9 @@ export function ForumsView() {
     setRecentDiscussions((prev) => prev.filter((t) => t.id !== topicId));
   };
 
-  // Shared forums come with the global list and show in every space.
-  const sharedForums = globalForums
-    .filter((f) => f.is_shared)
+  // Featured Global forums are also listed inside every space, in the admins' order.
+  const featuredForums = globalForums
+    .filter((f) => f.is_shared && !f.is_other_topics)
     .sort((a, b) => Number(a.sort_order ?? 0) - Number(b.sort_order ?? 0));
 
   const shared = {
@@ -595,7 +595,7 @@ export function ForumsView() {
     selectedForum,
     companies: [],
     globalForums,
-    sharedForums,
+    featuredForums,
     studentForums,
     handleChat,
     activeCommentId,

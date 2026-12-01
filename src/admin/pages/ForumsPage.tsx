@@ -7,7 +7,8 @@ import {
 import { GetAdminForums, CreateForum, UpdateForum, DeleteForum, ExportForums, ReorderForums, GetForumLabels, PromoteForumLabel } from '../../../api/adminApis';
 import { showToast } from '../../Helper/ShowToast';
 import { MSG } from '../../constants/messages';
-import { ExportModal, ExportSuccessModal, SortDropdown, ConfirmModal, TableRowSkeleton } from '../components';
+import { ExportModal, ExportSuccessModal, SortDropdown, ConfirmModal, TableRowSkeleton, CountryMultiSelect } from '../components';
+import { countryName } from '../../constants/countries';
 import { getApiError } from '../utils/apiError';
 import { useExport } from '../hooks/useExport';
 import type { SortOrder } from '../types';
@@ -17,6 +18,8 @@ interface Forum {
   id: string; name: string; description?: string; icon?: string;
   category?: string; scope: string; is_global: boolean;
   is_shared?: boolean; is_other_topics?: boolean; sort_order?: number;
+  // Global forums only: countries that can see it; empty means every country.
+  allowed_countries?: string[];
   company_id?: string | null; company_name?: string | null;
   rules?: string[]; moderator_ids?: string[];
   moderator_profiles?: ModeratorProfile[];
@@ -51,6 +54,11 @@ function ForumModal({ forum, onClose, onSaved }: { forum?: Forum; onClose: () =>
   const [companyName, setCompanyName] = useState(forum?.company_name ?? '');
   const [isLocked, setIsLocked] = useState(forum?.is_locked ?? false);
   const [isHidden, setIsHidden] = useState(forum?.is_hidden ?? false);
+  // Featured Global forums are also listed inside every space (stored as is_shared).
+  const [featured, setFeatured] = useState(forum?.is_shared ?? false);
+  const canFeature = editing ? !!forum?.is_global && !forum?.is_other_topics : scope === 'global';
+  // The same Global forums can be limited to some countries.
+  const [countries, setCountries] = useState<string[]>(forum?.allowed_countries ?? []);
   const DEFAULT_RULES = 'Be respectful and professional in all interactions\nShare experiences honestly while maintaining privacy\nSupport others and contribute constructively';
   const [rulesInput, setRulesInput] = useState(forum?.rules?.join('\n') ?? (!editing ? DEFAULT_RULES : ''));
   const [saving, setSaving] = useState(false);
@@ -61,10 +69,16 @@ function ForumModal({ forum, onClose, onSaved }: { forum?: Forum; onClose: () =>
     try {
       const rules = rulesInput.split('\n').map(r => r.trim()).filter(Boolean);
       if (editing) {
-        await UpdateForum(forum!.id, { name, description, icon, category, rules, is_locked: isLocked, is_hidden: isHidden });
+        await UpdateForum(forum!.id, {
+          name, description, icon, category, rules, is_locked: isLocked, is_hidden: isHidden,
+          ...(canFeature ? { featured, allowed_countries: countries } : {}),
+        });
         showToast(MSG.ADMIN.FORUM_UPDATED, 'success');
       } else {
-        await CreateForum({ name, description, icon, category, scope, company_name: scope === 'company' ? companyName || null : null, rules });
+        await CreateForum({
+          name, description, icon, category, scope, company_name: scope === 'company' ? companyName || null : null, rules,
+          ...(canFeature ? { featured, allowed_countries: countries } : {}),
+        });
         showToast(MSG.ADMIN.FORUM_CREATED, 'success');
       }
       onSaved();
@@ -107,7 +121,6 @@ function ForumModal({ forum, onClose, onSaved }: { forum?: Forum; onClose: () =>
               <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Scope</label>
               <select value={scope} onChange={e => setScope(e.target.value)} title="Forum scope" className="w-full px-3 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-purple-300 text-gray-700">
                 <option value="global">Global</option>
-                <option value="shared">Shared (shown in every space)</option>
                 <option value="company">Company-based</option>
                 <option value="students">Students</option>
               </select>
@@ -118,6 +131,18 @@ function ForumModal({ forum, onClose, onSaved }: { forum?: Forum; onClose: () =>
               <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Company Name</label>
               <input value={companyName} onChange={e => setCompanyName(e.target.value)} placeholder="Company name..." className="w-full px-3 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-purple-300" />
             </div>
+          )}
+          {canFeature && (
+            <label className="flex items-start gap-2 text-sm text-gray-700 cursor-pointer">
+              <input type="checkbox" checked={featured} onChange={e => setFeatured(e.target.checked)} className="rounded mt-0.5" />
+              <span>
+                Feature in every space
+                <span className="block text-xs text-gray-500">Also listed inside every company, Others and Students space. Still one forum that everyone can see.</span>
+              </span>
+            </label>
+          )}
+          {canFeature && (
+            <CountryMultiSelect value={countries} onChange={setCountries} label="Show in countries" />
           )}
           <div>
             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Rules (one per line)</label>
@@ -174,7 +199,7 @@ export function ForumsPage() {
   );
 
   // Ordering works on one space at a time; a company tab needs the company's name.
-  const spaceMode = ['global', 'shared', 'students'].includes(typeFilter) || (typeFilter === 'company' && !!space);
+  const spaceMode = ['global', 'students'].includes(typeFilter) || (typeFilter === 'company' && !!space);
 
   const fetchForums = useCallback(async () => {
     setLoading(true);
@@ -223,7 +248,6 @@ export function ForumsPage() {
     try {
       await ReorderForums({
         forum_ids: ids,
-        shared: typeFilter === 'shared' || undefined,
         space: typeFilter === 'students' ? 'Students' : typeFilter === 'company' ? space : undefined,
       });
       fetchForums();
@@ -260,6 +284,18 @@ export function ForumsPage() {
     try {
       await UpdateForum(forum.id, { [field]: !forum[field] });
       showToast(field === 'is_locked' ? (forum.is_locked ? MSG.ADMIN.FORUM_UNLOCKED : MSG.ADMIN.FORUM_LOCKED) : (forum.is_hidden ? MSG.ADMIN.FORUM_VISIBLE : MSG.ADMIN.FORUM_HIDDEN), 'success');
+      fetchForums();
+    } catch (err: unknown) {
+      showToast(getApiError(err, MSG.ADMIN.FORUM_TOGGLE_FAILED), 'error');
+    } finally { setToggling(null); }
+  }
+
+  // Lists a Global forum inside every space too, or takes it back out.
+  async function handleToggleFeatured(forum: Forum) {
+    setToggling(forum.id + 'featured');
+    try {
+      await UpdateForum(forum.id, { featured: !forum.is_shared });
+      showToast(forum.is_shared ? 'Removed from every space' : 'Featured in every space', 'success');
       fetchForums();
     } catch (err: unknown) {
       showToast(getApiError(err, MSG.ADMIN.FORUM_TOGGLE_FAILED), 'error');
@@ -332,7 +368,6 @@ export function ForumsPage() {
             <select value={typeFilter} onChange={e => { setTypeFilter(e.target.value); setPage(1); }} title="Filter by type" className="appearance-none pl-3 pr-8 py-2.5 text-sm rounded-xl border border-gray-200 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-purple-300 text-gray-700 min-w-[130px]">
               <option value="">All spaces</option>
               <option value="global">Global</option>
-              <option value="shared">Shared</option>
               <option value="company">Company</option>
               <option value="students">Students</option>
             </select>
@@ -394,13 +429,27 @@ export function ForumsPage() {
                     </div>
                   </td>
                   <td className="px-4 py-3.5 whitespace-nowrap">
-                    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium border ${forum.is_shared ? 'bg-sky-50 text-sky-700 border-sky-200' : forum.scope === 'students' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : forum.is_global || forum.scope === 'global' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-purple-50 text-purple-700 border-purple-200'}`}>
-                      {forum.is_shared ? <><Share2 className="w-3 h-3" /> Shared</>
-                        : forum.scope === 'students' ? <><GraduationCap className="w-3 h-3" /> Students</>
+                    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium border ${forum.scope === 'students' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : forum.is_global || forum.scope === 'global' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-purple-50 text-purple-700 border-purple-200'}`}>
+                      {forum.scope === 'students' ? <><GraduationCap className="w-3 h-3" /> Students</>
                         : forum.is_global || forum.scope === 'global' ? <><Globe className="w-3 h-3" /> Global</>
                         : <><Building2 className="w-3 h-3" /> {forum.company_name ?? 'Company'}</>}
                     </span>
+                    {forum.is_shared && (
+                      <span className="ml-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border bg-sky-50 text-sky-700 border-sky-200" title="Also listed inside every space">
+                        <Share2 className="w-3 h-3" /> Featured
+                      </span>
+                    )}
                     {forum.is_other_topics && <span className="ml-1 text-xs text-gray-400">catch-all</span>}
+                    {forum.is_global && !forum.is_other_topics && (
+                      <div
+                        className="mt-1 text-xs text-gray-500 max-w-[220px] truncate"
+                        title={forum.allowed_countries?.length ? forum.allowed_countries.map(countryName).join(', ') : 'All countries'}
+                      >
+                        {forum.allowed_countries?.length
+                          ? `Only: ${forum.allowed_countries.join(', ')}`
+                          : 'All countries'}
+                      </div>
+                    )}
                   </td>
                   <td className="px-4 py-3.5 whitespace-nowrap">
                     {forum.moderator_profiles && forum.moderator_profiles.length > 0 ? (
@@ -430,6 +479,11 @@ export function ForumsPage() {
                         );
                       })()}
                       <button type="button" onClick={() => setEditForum(forum)} title="Edit" className="p-1.5 rounded-lg hover:bg-purple-50 text-gray-400 hover:text-purple-600 transition-colors"><Pencil className="w-4 h-4" /></button>
+                      {forum.is_global && !forum.is_other_topics && (
+                        <button type="button" onClick={() => handleToggleFeatured(forum)} disabled={toggling === forum.id + 'featured'} title={forum.is_shared ? 'Stop featuring in every space' : 'Feature in every space'} aria-pressed={!!forum.is_shared} className={`p-1.5 rounded-lg hover:bg-sky-50 transition-colors disabled:opacity-40 ${forum.is_shared ? 'text-sky-600' : 'text-gray-400'}`}>
+                          {toggling === forum.id + 'featured' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Share2 className="w-4 h-4" />}
+                        </button>
+                      )}
                       <button type="button" onClick={() => handleToggle(forum, 'is_locked')} disabled={toggling === forum.id + 'is_locked'} title={forum.is_locked ? 'Unlock' : 'Lock'} className="p-1.5 rounded-lg hover:bg-orange-50 text-orange-500 transition-colors disabled:opacity-40">
                         {toggling === forum.id + 'is_locked' ? <Loader2 className="w-4 h-4 animate-spin" /> : forum.is_locked ? <Unlock className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
                       </button>

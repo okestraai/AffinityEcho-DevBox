@@ -22,7 +22,6 @@ import {
   Sparkles,
   Bookmark,
   GraduationCap,
-  Share2,
 } from "lucide-react";
 import { ClapIcon } from "../../shared/ClapIcon";
 import { CreateTopicModal } from "../../Modals/ForumModals/CreateTopicModal";
@@ -30,7 +29,7 @@ import { TopicDetailModal } from "../../Modals/ForumModals/TopicDetailModal";
 import { UserProfileModal } from "../../Modals/UserProfileModal";
 import { InlineCommentInput } from "./InlineCommentInput";
 import { formatLastActivity } from "../../../utils/forumUtils";
-import { SHARED_BADGE, STUDENTS_SPACE } from "../../../constants/spaces";
+import { STUDENTS_SPACE } from "../../../constants/spaces";
 import {
   TopicsSkeleton,
   ForumViewSkeleton,
@@ -120,7 +119,7 @@ interface OverviewModeProps {
   handleCompanySelect: (companyName: string) => void;
   handleForumSelect: (forumId: string) => void;
   globalForums: ForumItem[];
-  sharedForums?: ForumItem[];
+  featuredForums?: ForumItem[];
   studentForums?: ForumItem[];
   activeCommentId: string | null;
   localMetrics: { totalTopics?: number; totalMembers?: number } | null;
@@ -167,17 +166,13 @@ export function OverviewMode(props: OverviewModeProps) {
     currentUser,
     handleCompanySelect,
     handleForumSelect,
-    globalForums: allGlobalForums,
-    sharedForums = [],
+    globalForums,
     activeCommentId,
     localMetrics,
     initialLoading,
     topicsLoading,
     handleViewAllGlobalForums,
   } = props;
-
-  // Shared forums have their own list; Other topics is reached from its space.
-  const globalForums = allGlobalForums.filter((f) => !f.is_shared);
 
     const [okestraSelectedTopic, setOkestraSelectedTopic] = useState<Topic | null>(null);
       const [showOkestraPanel, setShowOkestraPanel] = useState(false);
@@ -712,35 +707,7 @@ export function OverviewMode(props: OverviewModeProps) {
                 </div>
               )}
 
-              {/* Shared */}
-              {sharedForums.length > 0 && (
-                <div>
-                  <div className="flex items-center gap-3 mb-1">
-                    <Share2 className="w-5 h-5 text-blue-600" />
-                    <h3 className="text-lg font-bold text-gray-900">Shared forums</h3>
-                  </div>
-                  <p className="text-xs text-gray-500 mb-3">{SHARED_BADGE}</p>
-                  <div className="space-y-2">
-                    {sharedForums.map((forum: ForumItem) => (
-                      <button
-                        key={forum.id}
-                        onClick={() => handleForumSelect(forum.id)}
-                        className="w-full text-left bg-white/90 rounded-xl px-4 py-3 border border-gray-200 hover:border-blue-300 hover:shadow-md transition-all group flex items-center justify-between min-h-[44px]"
-                      >
-                        <span className="flex items-center gap-2">
-                          <span className="text-lg">{forum.icon}</span>
-                          <span className="font-medium text-gray-900 group-hover:text-blue-600 transition-colors">
-                            {forum.name}
-                          </span>
-                        </span>
-                        <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-blue-600 transition-colors" />
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Global Community */}
+              {/* Global Community (featured forums come first from the server) */}
               <div>
                 <div className="flex items-center gap-3 mb-4">
                   <Globe className="w-5 h-5 text-blue-600" />
@@ -761,6 +728,11 @@ export function OverviewMode(props: OverviewModeProps) {
                           <h4 className="font-semibold text-gray-900 group-hover:text-blue-600 transition-colors">
                             {forum.name}
                           </h4>
+                          {forum.is_shared && (
+                            <span className="text-[10px] font-semibold uppercase tracking-wide text-blue-700 bg-blue-50 border border-blue-200 rounded-full px-2 py-0.5">
+                              Featured
+                            </span>
+                          )}
                         </div>
                         <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-blue-600 transition-colors" />
                       </div>

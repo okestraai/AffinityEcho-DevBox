@@ -4,7 +4,7 @@ import { CreateTopicModal } from "../../Modals/ForumModals/CreateTopicModal";
 import { TopicDetailModal } from "../../Modals/ForumModals/TopicDetailModal";
 import { UserProfileModal } from "../../Modals/UserProfileModal";
 import { formatLastActivity } from "../../../utils/forumUtils";
-import { SHARED_BADGE, STUDENTS_SPACE } from "../../../constants/spaces";
+import { GLOBAL_BADGE, STUDENTS_SPACE } from "../../../constants/spaces";
 
 interface CompanyModeProps {
   currentUser: { id?: string } | null;
@@ -24,7 +24,7 @@ interface CompanyModeProps {
   foundationForums: { id: string; name: string; icon: string; description: string; lastActivity?: string; last_activity?: string; metrics?: { topicCount?: number; memberCount?: number }; originalTopicCount?: number; originalMemberCount?: number }[];
   localMetrics: { totalMembers?: number } | null;
   userCompany: { actualCompanyName?: string } | null;
-  sharedForums?: { id: string; name: string; icon?: string; description?: string }[];
+  featuredForums?: { id: string; name: string; icon?: string; description?: string }[];
   handleForumSelect: (forumId: string) => void;
   handleTopicCreated?: () => void;
   handleFollow?: () => void;
@@ -53,7 +53,7 @@ export function CompanyMode(props: CompanyModeProps) {
     userCompany,
   } = props;
 
-  const { sharedForums = [] } = props;
+  const { featuredForums = [] } = props;
   const isStudents = selectedCompany === STUDENTS_SPACE;
   const displayTitle =
     selectedCompany === "Others"
@@ -159,14 +159,14 @@ export function CompanyMode(props: CompanyModeProps) {
         </div>
       )}
 
-      {sharedForums.length > 0 && (
-        <section className="mt-10" aria-labelledby="shared-forums-heading">
-          <h2 id="shared-forums-heading" className="text-lg font-bold text-gray-900">
-            Shared forums
+      {featuredForums.length > 0 && (
+        <section className="mt-10" aria-labelledby="from-global-heading">
+          <h2 id="from-global-heading" className="text-lg font-bold text-gray-900">
+            From Global
           </h2>
-          <p className="text-sm text-gray-500 mb-4">{SHARED_BADGE}</p>
+          <p className="text-sm text-gray-500 mb-4">{GLOBAL_BADGE}</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {sharedForums.map((forum) => (
+            {featuredForums.map((forum) => (
               <button
                 key={forum.id}
                 onClick={() => props.handleForumSelect(forum.id)}
@@ -179,7 +179,7 @@ export function CompanyMode(props: CompanyModeProps) {
                   </span>
                 </span>
                 <span className="mt-2 inline-block text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-full px-2 py-0.5">
-                  Shared
+                  Global
                 </span>
               </button>
             ))}

@@ -16,7 +16,7 @@ import {
 } from "../../../../api/forumApis";
 import { showToast } from "../../../Helper/ShowToast";
 import { MSG } from "../../../constants/messages";
-import { SHARED_POSTING_NOTE, STUDENTS_SPACE } from "../../../constants/spaces";
+import { GLOBAL_POSTING_NOTE, STUDENTS_SPACE } from "../../../constants/spaces";
 import { AudiencePicker, type Audience } from "../../shared/AudiencePicker";
 import { useCompanySpace } from "../../../hooks/useCompanySpace";
 
@@ -40,8 +40,8 @@ interface Props {
   forumName?: string;
   forumId?: string;
   companyId?: string;
-  // The forum this form was opened from is a Shared forum.
-  isShared?: boolean;
+  // The forum this form was opened from is a Global forum, so the topic reaches everyone.
+  isGlobal?: boolean;
   // The company or Students space this form was opened from, so it starts with that space's audience.
   space?: string;
 }
@@ -52,7 +52,7 @@ export function CreateTopicModal({
   onTopicCreated,
   forumName,
   forumId,
-  isShared,
+  isGlobal,
   space,
 }: Props) {
   const { user } = useAuth();
@@ -126,8 +126,8 @@ export function CreateTopicModal({
 
   if (!isOpen) return null;
 
-  const chosenForum = forums.find((f) => f.id === selectedForumId);
-  const postingToEveryone = fixedForum ? !!isShared : !!chosenForum?.is_shared;
+  // Every forum offered for the "everyone" audience is Global, and so is Global Other topics.
+  const postingToEveryone = fixedForum ? !!isGlobal : audience === "everyone";
 
   const resetForm = () => {
     setTitle("");
@@ -242,7 +242,6 @@ export function CreateTopicModal({
                     {forums.map((forum) => (
                       <option key={forum.id} value={forum.id}>
                         {forum.icon} {forum.name}
-                        {forum.is_shared ? " (Shared)" : ""}
                       </option>
                     ))}
                   </select>
@@ -259,7 +258,7 @@ export function CreateTopicModal({
 
           {postingToEveryone && (
             <p className="text-sm font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg px-3 py-2">
-              {SHARED_POSTING_NOTE}
+              {GLOBAL_POSTING_NOTE}
             </p>
           )}
 
