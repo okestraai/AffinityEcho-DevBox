@@ -4,7 +4,7 @@ import {
   ArrowLeft, MessageCircle, UserPlus, UserMinus, Calendar,
   Shield, Loader2, MapPin, Briefcase,
   FileText, Users, Lightbulb, Heart, Eye, MessageSquare,
-  Zap, Share2, Bookmark, Star, ShieldOff, ShieldCheck,
+  Zap, Share2, Bookmark, Star, ShieldOff, ShieldCheck, Bot,
 } from 'lucide-react';
 import { ClapIcon } from '../../shared/ClapIcon';
 import {
@@ -46,6 +46,8 @@ interface ProfileData {
   followersCount?: number;
   followingCount?: number;
   is_company_verified?: boolean;
+  // Run by the community AI agents; disclosed quietly on the profile.
+  is_ai_account?: boolean;
   affinityTags?: string[];
   stats?: {
     postsCreated?: number;
@@ -170,6 +172,7 @@ export function UserProfilePage() {
           followingCount: p.followingCount ?? p.following_count ?? 0,
           affinityTags: p.affinityTags || p.affinity_tags || [],
           is_company_verified: p.is_company_verified ?? false,
+          is_ai_account: p.is_ai_account === true,
           stats: p.stats,
         });
         setIsFollowing(p.isFollowing ?? false);
@@ -492,6 +495,16 @@ export function UserProfilePage() {
               <div className="flex items-center gap-1 text-xs text-gray-400">
                 <Calendar className="w-3.5 h-3.5" />
                 Joined {formatJoinDate(profile.joinedDate)}
+              </div>
+            )}
+            {profile.is_ai_account && (
+              <div
+                className="flex items-center gap-1 text-xs text-gray-400"
+                title="This account is operated by AI to help keep community conversations going."
+                data-testid="ai-account-note"
+              >
+                <Bot className="w-3.5 h-3.5" />
+                AI-operated account
               </div>
             )}
           </div>
