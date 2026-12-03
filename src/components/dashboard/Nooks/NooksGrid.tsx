@@ -1,7 +1,32 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Plus, Zap } from "lucide-react";
 import { NookCard } from "./NooksCard";
 import { NooksGridSkeleton } from "../../../Helper/SkeletonLoader";
+
+// Deals items into columns left to right (1st, 2nd, 3rd across, then the 4th under the 1st...).
+export function masonryColumns<T>(items: T[], count: number): T[][] {
+  const columns: T[][] = Array.from({ length: Math.max(1, count) }, () => []);
+  items.forEach((item, i) => columns[i % columns.length].push(item));
+  return columns;
+}
+
+// Columns for the screen width: one on phones, two from 640px (sm), up to `max` from 1024px (lg).
+function useColumnCount(max: number): number {
+  const pick = () => {
+    if (typeof window === "undefined") return 1;
+    const w = window.innerWidth;
+    return w >= 1024 ? max : w >= 640 ? Math.min(2, max) : 1;
+  };
+  const [count, setCount] = useState(pick);
+  useEffect(() => {
+    const update = () => setCount(pick());
+    update();
+    window.addEventListener("resize", update);
+    return () => window.removeEventListener("resize", update);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [max]);
+  return count;
+}
 
 interface NooksGridProps {
   nooks: Record<string, unknown>[];
@@ -26,6 +51,8 @@ export function NooksGrid({
   onBookmarkNook,
   loading,
 }: NooksGridProps) {
+  const columns = useColumnCount(viewMode === "all" ? 3 : 2);
+
   // Show skeleton on initial load
   if (loading) {
     return (
@@ -71,15 +98,15 @@ export function NooksGrid({
         </button>
       </div>
 
-      <div
-        className={`grid gap-3 md:gap-6 ${
-          viewMode === "all"
-            ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
-            : "grid-cols-1 sm:grid-cols-2"
-        }`}
-      >
-        {nooks.map((nook) => (
-          <NookCard key={nook.id} nook={nook} onClick={onNookClick} onBookmark={onBookmarkNook} />
+      {/* Masonry: each card keeps its own height and the next one in its column sits right under
+          it. Cards are dealt left to right, so the newest still read across the top. */}
+      <div className="flex items-start gap-3 md:gap-6" data-testid="nooks-masonry">
+        {masonryColumns(nooks, columns).map((column, i) => (
+          <div key={i} className="flex-1 min-w-0 flex flex-col gap-3 md:gap-6">
+            {column.map((nook) => (
+              <NookCard key={nook.id as string} nook={nook} onClick={onNookClick} onBookmark={onBookmarkNook} />
+            ))}
+          </div>
         ))}
       </div>
 
