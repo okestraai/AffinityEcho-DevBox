@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { MoreVertical, Flag, EyeOff, Pencil, Trash2, Loader2 } from 'lucide-react';
 import { FlagContent, HideContent } from '../../../api/contentApis';
 import { showToast } from '../../Helper/ShowToast';
@@ -37,17 +38,42 @@ export function ContentMenu({
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
 
-  // Close menu on outside click
+  // The menu is drawn over the whole page, next to the button, so a card's rounded, clipped
+  // edges (overflow-hidden) can't cut it off. It opens upward when there's no room below.
+  const open = () => {
+    const rect = menuRef.current?.getBoundingClientRect();
+    if (!rect) return;
+    const width = 160;
+    const room = 130;
+    const left = Math.max(8, Math.min(rect.right - width, window.innerWidth - width - 8));
+    setPlace(
+      window.innerHeight - rect.bottom < room && rect.top > room
+        ? { left, bottom: window.innerHeight - rect.top + 4 }
+        : { left, top: rect.bottom + 4 },
+    );
+    setShowMenu(true);
+  };
+
+  // Close on a click outside the button and the menu, or when the page scrolls or resizes.
   useEffect(() => {
     if (!showMenu) return;
     const handler = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setShowMenu(false);
-      }
+      const t = e.target as Node;
+      if (menuRef.current?.contains(t) || panelRef.current?.contains(t)) return;
+      setShowMenu(false);
     };
+    const close = () => setShowMenu(false);
     document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
+    window.addEventListener('scroll', close, true);
+    window.addEventListener('resize', close);
+    return () => {
+      document.removeEventListener('mousedown', handler);
+      window.removeEventListener('scroll', close, true);
+      window.removeEventListener('resize', close);
+    };
   }, [showMenu]);
 
   const handleHide = async () => {
@@ -98,15 +124,21 @@ export function ContentMenu({
       <div className="relative" ref={menuRef}>
         <button
           type="button"
-          onClick={(e) => { e.stopPropagation(); setShowMenu(!showMenu); }}
+          onClick={(e) => { e.stopPropagation(); if (showMenu) setShowMenu(false); else open(); }}
           className="p-1 rounded-lg hover:bg-gray-100 transition-colors"
           aria-label="Content options"
         >
           <MoreVertical className="w-4 h-4 text-gray-400" />
         </button>
 
-        {showMenu && (
-          <div className="absolute right-0 top-full mt-1 bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden z-50 w-40">
+        {showMenu && place && createPortal(
+          <div
+            ref={panelRef}
+            role="menu"
+            style={{ position: 'fixed', left: place.left, top: place.top, bottom: place.bottom }}
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden z-[1000] w-40"
+          >
             {isOwner ? (
               <>
                 {onEdit && (
@@ -157,13 +189,14 @@ export function ContentMenu({
                 </button>
               </>
             )}
-          </div>
+          </div>,
+          document.body,
         )}
       </div>
 
-      {/* Flag Modal */}
-      {showFlagModal && contentType && contentId && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setShowFlagModal(false)}>
+      {/* Flag Modal: drawn over the whole page, so a card's hover transform can't trap it. */}
+      {showFlagModal && contentType && contentId && createPortal(
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[1000] p-4" onClick={(e) => { e.stopPropagation(); setShowFlagModal(false); }}>
           <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-2 mb-4">
               <Flag className="w-5 h-5 text-red-500" />
@@ -215,7 +248,8 @@ export function ContentMenu({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );
