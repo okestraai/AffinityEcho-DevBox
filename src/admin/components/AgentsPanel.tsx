@@ -17,14 +17,16 @@ export interface AgentSettings {
   agents: Record<AgentName, boolean>;
   quotas: AgentQuotas;
   max_per_persona: number;
+  min_space_members: number;
   llm: 'vllm' | 'together';
 }
 
 export const AGENT_DEFAULTS: AgentSettings = {
   enabled: false,
-  agents: { forum: true, nook: true, feed: true, conversation: true, engagement: true },
-  quotas: { topics: 30, nooks: 10, posts: 40, comments: 150, engagements: 500 },
+  agents: { forum: true, nook: true, feed: true, conversation: true, engagement: true, onboarding: true },
+  quotas: { topics: 30, nooks: 10, posts: 40, comments: 150, engagements: 500, accounts: 12 },
   max_per_persona: 12,
+  min_space_members: 8,
   llm: 'vllm',
 };
 
@@ -36,6 +38,7 @@ export function editableAgents(raw: unknown): AgentSettings {
     agents: { ...AGENT_DEFAULTS.agents, ...(r.agents ?? {}) },
     quotas: { ...AGENT_DEFAULTS.quotas, ...(r.quotas ?? {}) },
     max_per_persona: typeof r.max_per_persona === 'number' ? r.max_per_persona : AGENT_DEFAULTS.max_per_persona,
+    min_space_members: typeof r.min_space_members === 'number' ? r.min_space_members : AGENT_DEFAULTS.min_space_members,
     llm: r.llm === 'together' ? 'together' : 'vllm',
   };
 }
@@ -46,6 +49,7 @@ const AGENTS: { id: AgentName; label: string; desc: string }[] = [
   { id: 'feed', label: 'Feed agent', desc: 'Writes feed posts' },
   { id: 'conversation', label: 'Conversation agent', desc: 'Comments on topics, Nooks and posts' },
   { id: 'engagement', label: 'Engagement agent', desc: 'Reactions, likes, bookmarks and follows' },
+  { id: 'onboarding', label: 'Onboarding agent', desc: "Adds test accounts to company spaces short of members, and has members join their space's forums" },
 ];
 
 const QUOTAS: { key: keyof AgentQuotas; label: string; max: number }[] = [
@@ -54,6 +58,7 @@ const QUOTAS: { key: keyof AgentQuotas; label: string; max: number }[] = [
   { key: 'posts', label: 'Feed posts per day', max: 500 },
   { key: 'comments', label: 'Comments per day', max: 2000 },
   { key: 'engagements', label: 'Engagements per day', max: 5000 },
+  { key: 'accounts', label: 'New accounts per day', max: 50 },
 ];
 
 function QuotaField({ label, value, min, max, onChange }: {
@@ -276,6 +281,13 @@ export function AgentsPanel({ value, onChange, testerCount }: Props) {
             min={1}
             max={100}
             onChange={v => onChange({ ...value, max_per_persona: v })}
+          />
+          <QuotaField
+            label="Members per company space"
+            value={value.min_space_members}
+            min={0}
+            max={50}
+            onChange={v => onChange({ ...value, min_space_members: v })}
           />
         </div>
       </SectionCard>

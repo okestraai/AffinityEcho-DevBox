@@ -609,7 +609,7 @@ export const UpdateAdminSettings = async (
 
 /* ─── Beta activity agents ─── */
 
-export type AgentName = 'forum' | 'nook' | 'feed' | 'conversation' | 'engagement';
+export type AgentName = 'forum' | 'nook' | 'feed' | 'conversation' | 'engagement' | 'onboarding';
 
 export interface AgentQuotas {
   topics: number;
@@ -617,6 +617,7 @@ export interface AgentQuotas {
   posts: number;
   comments: number;
   engagements: number;
+  accounts: number;
 }
 
 export interface AgentRunCount {

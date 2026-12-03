@@ -83,9 +83,10 @@ describe('Activity agents settings', () => {
     expect(key).toBe('agents');
     expect(body).toEqual({
       enabled: true,
-      agents: { forum: true, nook: true, feed: true, conversation: true, engagement: false },
-      quotas: { topics: 5, nooks: 10, posts: 40, comments: 150, engagements: 500 },
+      agents: { forum: true, nook: true, feed: true, conversation: true, engagement: false, onboarding: true },
+      quotas: { topics: 5, nooks: 10, posts: 40, comments: 150, engagements: 500, accounts: 12 },
       max_per_persona: 12,
+      min_space_members: 8,
       llm: 'vllm',
     });
     expect(body).not.toHaveProperty('tester_user_ids');
