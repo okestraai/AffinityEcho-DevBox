@@ -87,6 +87,7 @@ describe('Activity agents settings', () => {
       quotas: { topics: 5, nooks: 10, posts: 40, comments: 150, engagements: 500, accounts: 12 },
       max_per_persona: 12,
       min_space_members: 8,
+      min_students: 100,
       llm: 'vllm',
     });
     expect(body).not.toHaveProperty('tester_user_ids');

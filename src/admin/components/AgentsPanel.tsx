@@ -18,6 +18,7 @@ export interface AgentSettings {
   quotas: AgentQuotas;
   max_per_persona: number;
   min_space_members: number;
+  min_students: number;
   llm: 'vllm' | 'together';
 }
 
@@ -27,6 +28,7 @@ export const AGENT_DEFAULTS: AgentSettings = {
   quotas: { topics: 30, nooks: 10, posts: 40, comments: 150, engagements: 500, accounts: 12 },
   max_per_persona: 12,
   min_space_members: 8,
+  min_students: 100,
   llm: 'vllm',
 };
 
@@ -39,6 +41,7 @@ export function editableAgents(raw: unknown): AgentSettings {
     quotas: { ...AGENT_DEFAULTS.quotas, ...(r.quotas ?? {}) },
     max_per_persona: typeof r.max_per_persona === 'number' ? r.max_per_persona : AGENT_DEFAULTS.max_per_persona,
     min_space_members: typeof r.min_space_members === 'number' ? r.min_space_members : AGENT_DEFAULTS.min_space_members,
+    min_students: typeof r.min_students === 'number' ? r.min_students : AGENT_DEFAULTS.min_students,
     llm: r.llm === 'together' ? 'together' : 'vllm',
   };
 }
@@ -288,6 +291,13 @@ export function AgentsPanel({ value, onChange, testerCount }: Props) {
             min={0}
             max={50}
             onChange={v => onChange({ ...value, min_space_members: v })}
+          />
+          <QuotaField
+            label="Student members (US universities)"
+            value={value.min_students}
+            min={0}
+            max={1000}
+            onChange={v => onChange({ ...value, min_students: v })}
           />
         </div>
       </SectionCard>
