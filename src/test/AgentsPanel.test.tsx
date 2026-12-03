@@ -88,6 +88,7 @@ describe('Activity agents settings', () => {
       max_per_persona: 12,
       min_space_members: 8,
       min_students: 100,
+      skip_spaces: ['Memorial University of Newfoundland', 'Staples Canada'],
       llm: 'vllm',
     });
     expect(body).not.toHaveProperty('tester_user_ids');

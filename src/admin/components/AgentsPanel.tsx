@@ -19,6 +19,7 @@ export interface AgentSettings {
   max_per_persona: number;
   min_space_members: number;
   min_students: number;
+  skip_spaces: string[];
   llm: 'vllm' | 'together';
 }
 
@@ -29,6 +30,7 @@ export const AGENT_DEFAULTS: AgentSettings = {
   max_per_persona: 12,
   min_space_members: 8,
   min_students: 100,
+  skip_spaces: ['Memorial University of Newfoundland', 'Staples Canada'],
   llm: 'vllm',
 };
 
@@ -42,6 +44,7 @@ export function editableAgents(raw: unknown): AgentSettings {
     max_per_persona: typeof r.max_per_persona === 'number' ? r.max_per_persona : AGENT_DEFAULTS.max_per_persona,
     min_space_members: typeof r.min_space_members === 'number' ? r.min_space_members : AGENT_DEFAULTS.min_space_members,
     min_students: typeof r.min_students === 'number' ? r.min_students : AGENT_DEFAULTS.min_students,
+    skip_spaces: Array.isArray(r.skip_spaces) ? r.skip_spaces.filter((s): s is string => typeof s === 'string') : AGENT_DEFAULTS.skip_spaces,
     llm: r.llm === 'together' ? 'together' : 'vllm',
   };
 }
@@ -300,6 +303,23 @@ export function AgentsPanel({ value, onChange, testerCount }: Props) {
             onChange={v => onChange({ ...value, min_students: v })}
           />
         </div>
+      </SectionCard>
+
+      <SectionCard title="Spaces agents leave alone">
+        <label className="block text-sm text-gray-700">
+          <span className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">One company space per line</span>
+          <textarea
+            aria-label="Spaces agents leave alone"
+            rows={3}
+            value={value.skip_spaces.join('\n')}
+            onChange={e => onChange({ ...value, skip_spaces: e.target.value.split('\n').map(s => s.trimStart()) })}
+            onBlur={() => onChange({ ...value, skip_spaces: [...new Set(value.skip_spaces.map(s => s.trim()).filter(Boolean))] })}
+            className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-purple-300"
+          />
+        </label>
+        <p className="text-xs text-gray-500 mt-1">
+          The beta is US-based: agents create no accounts, join no forums and start no topics in these spaces. The spaces themselves stay open to real members.
+        </p>
       </SectionCard>
 
       <SectionCard title="Language model">
