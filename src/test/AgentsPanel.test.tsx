@@ -98,7 +98,7 @@ describe('Activity agents settings', () => {
       llm: 'vllm',
       news: {
         enabled: true,
-        share: 0.35,
+        share: 0.5,
         categories: ['politics', 'business', 'work', 'immigration', 'discrimination', 'identity', 'law', 'tech', 'students', 'general'],
       },
     });
@@ -109,16 +109,21 @@ describe('Activity agents settings', () => {
     vi.mocked(GetNewsThemes).mockResolvedValue({
       running: false,
       themeDate: '2026-12-04',
+      influence: { today: { themed: 12, total: 25 }, last7: { themed: 101, total: 198 } },
       themes: [{
         id: 'th1', themeDate: '2026-12-04', rank: 1, title: 'November jobs report', category: 'work',
         summary: 'Hiring slowed.', angle: 'How secure does your job feel?', sourceCount: 7,
-        sources: ['CNBC', 'Fox Business'], headlines: [{ source: 'CNBC', title: 'Payrolls miss' }],
+        sources: ['CNBC', 'Fox Business'], headlines: [{ source: 'CNBC', title: 'Payrolls miss' }], usedToday: 2,
       }],
     });
     const user = await openAgents();
     expect(await screen.findByText('Themes for 2026-12-04')).toBeInTheDocument();
     expect(screen.getByText('1. November jobs report')).toBeInTheDocument();
     expect(screen.getByText('7 sources')).toBeInTheDocument();
+    expect(screen.getByText('· used 2 of 3 today')).toBeInTheDocument();
+    expect(screen.getByTestId('news-influence')).toHaveTextContent(
+      'Target 50% · today 48% (12 of 25) · 7 days 51% (101 of 198)',
+    );
     expect(screen.getByText('How secure does your job feel?')).toBeInTheDocument();
     await user.click(screen.getByText('1. November jobs report'));
     expect(screen.getByText('CNBC: Payrolls miss')).toBeInTheDocument();
@@ -130,7 +135,7 @@ describe('Activity agents settings', () => {
     expect(RefreshNewsThemes).toHaveBeenCalledTimes(1);
     expect(await screen.findByRole('button', { name: /Reading the news/ })).toBeDisabled();
 
-    const share = screen.getByRole('spinbutton', { name: /Share of new content offered themes/ });
+    const share = screen.getByRole('spinbutton', { name: 'News influence (%)' });
     await user.clear(share);
     await user.type(share, '20');
     await user.click(screen.getByRole('checkbox', { name: 'politics' }));
@@ -168,6 +173,7 @@ describe('Activity agents settings', () => {
         id: 'a1', agent: 'forum', action: 'create_topic', persona_username: 'BraveLeader12',
         target_type: 'forum', created_id: null, status: 'dry_run', error: null,
         preview: 'How do you handle exam stress?', created_at: '2026-11-30T08:01:00Z',
+        news_theme: 'Campus burnout',
       },
     ]);
     const user = await openAgents();
@@ -179,6 +185,7 @@ describe('Activity agents settings', () => {
     await waitFor(() => expect(GetAgentActions).toHaveBeenCalledWith('run-1', 50));
     expect(await screen.findByText('How do you handle exam stress?')).toBeInTheDocument();
     expect(screen.getByText('@BraveLeader12')).toBeInTheDocument();
+    expect(screen.getByText('theme: Campus burnout')).toBeInTheDocument();
   });
 
   it('disables Run now while a run is in progress', async () => {

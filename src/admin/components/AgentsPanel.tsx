@@ -7,6 +7,7 @@ import {
   GetNewsThemes,
   RefreshNewsThemes,
   RunAgents,
+  type NewsInfluence,
   type NewsTheme,
   type AgentAction,
   type AgentName,
@@ -34,7 +35,7 @@ export type NewsCategory = (typeof NEWS_CATEGORIES)[number];
 
 export interface NewsSettings {
   enabled: boolean;
-  // Share of new topics, Nooks and posts offered today's themes (0 to 1).
+  // News influence: share of new topics, Nooks and posts written around today's themes (0 to 1).
   share: number;
   categories: NewsCategory[];
 }
@@ -48,7 +49,7 @@ export const AGENT_DEFAULTS: AgentSettings = {
   min_students: 100,
   skip_spaces: ['Memorial University of Newfoundland', 'Staples Canada'],
   llm: 'vllm',
-  news: { enabled: true, share: 0.35, categories: [...NEWS_CATEGORIES] },
+  news: { enabled: true, share: 0.5, categories: [...NEWS_CATEGORIES] },
 };
 
 // Keeps only the editable keys, so tester_user_ids (or anything else) never goes back to the server.
@@ -119,9 +120,22 @@ function QuotaField({ label, value, min, max, onChange }: {
   );
 }
 
+const pct = (n: number, d: number) => (d ? `${Math.round((n / d) * 100)}%` : '–');
+
+// What the agents actually wrote, against the setting.
+function InfluenceLine({ target, influence }: { target: number; influence: NewsInfluence }) {
+  const { today, last7 } = influence;
+  return (
+    <p className="text-sm text-gray-700 mt-2" data-testid="news-influence">
+      Target {Math.round(target * 100)}% · today {pct(today.themed, today.total)} ({today.themed} of {today.total}) · 7 days{' '}
+      {pct(last7.themed, last7.total)} ({last7.themed} of {last7.total})
+    </p>
+  );
+}
+
 // The News agent: its settings and today's themes, with a button to read the news again.
 function NewsSection({ value, onChange }: { value: NewsSettings; onChange: (v: NewsSettings) => void }) {
-  const [data, setData] = useState<{ running: boolean; themeDate: string | null; themes: NewsTheme[] } | null>(null);
+  const [data, setData] = useState<{ running: boolean; themeDate: string | null; influence?: NewsInfluence; themes: NewsTheme[] } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
 
@@ -149,7 +163,7 @@ function NewsSection({ value, onChange }: { value: NewsSettings; onChange: (v: N
     try {
       const { started } = await RefreshNewsThemes();
       if (!started) setError('The News agent is already reading the news.');
-      setData(d => ({ running: true, themeDate: d?.themeDate ?? null, themes: d?.themes ?? [] }));
+      setData(d => ({ running: true, themeDate: d?.themeDate ?? null, influence: d?.influence, themes: d?.themes ?? [] }));
     } catch (err) {
       const m = (err as { response?: { data?: { message?: string | string[] } } })?.response?.data?.message;
       setError((Array.isArray(m) ? m[0] : m) || "Couldn't start the News agent.");
@@ -166,23 +180,48 @@ function NewsSection({ value, onChange }: { value: NewsSettings; onChange: (v: N
     <SectionCard title="News agent">
       <p className="text-sm text-gray-600 pb-2">
         Each morning (10:30 UTC) the News agent reads about 50 public news sources across the political spectrum and
-        picks out today&apos;s themes. The forum, Nook and feed agents are offered a few of them and may write about how a
-        theme touches their own work or life, or ignore them.
+        picks out today&apos;s themes. A set share of new topics, Nooks and posts is written around one of them, as
+        something from the writer&apos;s own week, never as news commentary. Replies and reactions follow their threads.
       </p>
       <ToggleRow
-        label="Offer today's themes"
+        label="News influence on"
         desc="Off keeps every new topic, Nook and post on the usual subject rotation."
         checked={value.enabled}
         onChange={() => onChange({ ...value, enabled: !value.enabled })}
       />
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3">
-        <QuotaField
-          label="Share of new content offered themes (%)"
-          value={Math.round(value.share * 100)}
-          min={0}
-          max={100}
-          onChange={v => onChange({ ...value, share: v / 100 })}
-        />
+      <div className="bg-gray-50 rounded-2xl p-4 border border-gray-100 mt-3">
+        <label className="block">
+          <span className="block text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">News influence</span>
+          <span className="flex items-center gap-3">
+            <input
+              type="range"
+              aria-label="News influence slider"
+              min={0}
+              max={100}
+              step={5}
+              value={Math.round(value.share * 100)}
+              onChange={e => onChange({ ...value, share: Number(e.target.value) / 100 })}
+              className="flex-1 accent-purple-600"
+            />
+            <input
+              type="number"
+              aria-label="News influence (%)"
+              min={0}
+              max={100}
+              value={Math.round(value.share * 100)}
+              onChange={e => {
+                const v = Math.round(Number(e.target.value));
+                onChange({ ...value, share: (Number.isFinite(v) ? Math.min(100, Math.max(0, v)) : 0) / 100 });
+              }}
+              className="w-20 py-1.5 px-2 text-sm font-semibold border border-gray-200 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-purple-300 text-gray-800"
+            />
+            <span className="text-sm text-gray-600">%</span>
+          </span>
+        </label>
+        <p className="text-xs text-gray-500 mt-2">
+          Share of new topics, Nooks and posts written around today&apos;s themes. Each theme is used at most 3 times a day.
+        </p>
+        {data?.influence && <InfluenceLine target={value.share} influence={data.influence} />}
       </div>
       <fieldset className="pt-3">
         <legend className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Theme categories agents may use</legend>
@@ -219,6 +258,7 @@ function NewsSection({ value, onChange }: { value: NewsSettings; onChange: (v: N
                 <span className="text-sm font-semibold text-gray-900">{t.rank}. {t.title}</span>
                 <span className="ml-2 text-xs text-purple-700 bg-purple-50 rounded px-1.5 py-0.5">{t.category}</span>
                 <span className="ml-2 text-xs text-gray-500">{t.sourceCount} {t.sourceCount === 1 ? 'source' : 'sources'}</span>
+                <span className="ml-2 text-xs text-gray-500">· used {t.usedToday ?? 0} of 3 today</span>
                 <span className="block text-sm text-gray-600 mt-1">{t.angle}</span>
               </button>
               {open === t.id && (
@@ -326,6 +366,11 @@ function RunRow({ run }: { run: AgentRun }) {
                   {' '}
                   <span className={`ml-1 px-1.5 py-0.5 rounded border ${STATUS_STYLE[a.status] ?? STATUS_STYLE.skipped}`}>{a.status}</span>
                   {a.preview && <span className="block mt-1 text-gray-600 line-clamp-2">{a.preview}</span>}
+                  {a.news_theme && (
+                    <span className="inline-block mt-1 text-[11px] text-purple-700 bg-purple-50 border border-purple-100 rounded px-1.5 py-0.5">
+                      theme: {a.news_theme}
+                    </span>
+                  )}
                   {a.error && <span className="block mt-1 text-red-600">{a.error}</span>}
                 </li>
               ))}

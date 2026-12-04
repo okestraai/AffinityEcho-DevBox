@@ -662,6 +662,8 @@ export interface AgentAction {
   status: 'done' | 'failed' | 'skipped' | 'dry_run';
   error: string | null;
   preview: string | null;
+  // The News agent theme this creation was written around, if any.
+  news_theme?: string | null;
   created_at: string;
 }
 
@@ -696,12 +698,20 @@ export interface NewsTheme {
   sourceCount: number;
   sources: string[];
   headlines: { source: string; title: string }[];
+  // New topics, Nooks and posts written around this theme today.
+  usedToday: number;
+}
+
+// Actual news influence: themed share of new topics, Nooks and posts.
+export interface NewsInfluence {
+  today: { themed: number; total: number };
+  last7: { themed: number; total: number };
 }
 
 export const GetNewsThemes = async () => {
   const api = getAuthInstance();
   const res = await api.get(`${BASE}/agents/news`);
-  return unwrap(res) as { running: boolean; themeDate: string | null; themes: NewsTheme[] };
+  return unwrap(res) as { running: boolean; themeDate: string | null; influence?: NewsInfluence; themes: NewsTheme[] };
 };
 
 // Starts reading the news in the background (about a minute); poll GetNewsThemes for the result.
