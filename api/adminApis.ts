@@ -607,6 +607,13 @@ export const UpdateAdminSettings = async (
   return unwrap(res);
 };
 
+/** Emails the signed-in admin the digest they would get today. */
+export const SendTestDigest = async (): Promise<{ sentTo: string }> => {
+  const api = getAuthInstance();
+  const res = await api.post(`${BASE}/digest/preview`);
+  return unwrap(res);
+};
+
 /* ─── Beta activity agents ─── */
 
 export type AgentName = 'forum' | 'nook' | 'feed' | 'conversation' | 'engagement' | 'onboarding';

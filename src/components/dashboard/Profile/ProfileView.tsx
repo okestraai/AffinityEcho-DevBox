@@ -576,6 +576,16 @@ export function ProfileView() {
     }
   };
 
+  const handleDigestFrequency = async (digestFrequency: NotificationSettings['digestFrequency']) => {
+    const previous = notificationSettings;
+    setNotificationSettings({ ...notificationSettings, digestFrequency });
+    try {
+      await UpdateNotificationSettings({ digestFrequency });
+    } catch {
+      setNotificationSettings(previous); // revert on failure
+    }
+  };
+
   // Company verification handler
   const userCompany = verificationCompany || user?.basicProfile?.company || '';
   const showVerificationSection = verificationEligible;
@@ -1987,6 +1997,27 @@ export function ProfileView() {
                   <div className="flex items-center justify-between gap-2 sm:gap-3 min-h-[44px]">
                     <p className="font-medium text-gray-900 text-xs sm:text-sm">Email Notifications</p>
                     <Toggle enabled={notificationSettings.emailNotifications} onToggle={() => handleNotificationToggle('emailNotifications')} label="Toggle email notifications" />
+                  </div>
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 min-h-[44px]">
+                    <div>
+                      <p className="font-medium text-gray-900 text-xs sm:text-sm">Digest Email</p>
+                      <p className="text-xs text-gray-500">Top conversations picked for you</p>
+                    </div>
+                    <div role="radiogroup" aria-label="Digest email frequency" className="flex gap-1.5">
+                      {([['daily', 'Daily'], ['weekly', 'Weekly'], ['never', 'Off']] as const).map(([value, label]) => (
+                        <button
+                          key={value}
+                          type="button"
+                          role="radio"
+                          aria-checked={notificationSettings.digestFrequency === value}
+                          disabled={!notificationSettings.emailNotifications}
+                          onClick={() => handleDigestFrequency(value)}
+                          className={`px-3 py-1.5 min-h-[36px] rounded-lg text-xs sm:text-sm font-medium border transition-colors disabled:opacity-50 ${notificationSettings.digestFrequency === value ? 'bg-purple-600 text-white border-purple-600' : 'bg-gray-50 text-gray-600 border-gray-200 hover:bg-gray-100'}`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                   <div className="flex items-center justify-between gap-2 sm:gap-3 min-h-[44px]">
                     <p className="font-medium text-gray-900 text-xs sm:text-sm">New Followers</p>

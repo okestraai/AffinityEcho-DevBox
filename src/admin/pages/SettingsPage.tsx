@@ -20,7 +20,7 @@ import {
   MapPin,
   Bot,
 } from 'lucide-react';
-import { GetAdminSettings, UpdateAdminSettings } from '../../../api/adminApis';
+import { GetAdminSettings, UpdateAdminSettings, SendTestDigest } from '../../../api/adminApis';
 import { SectionCard, ToggleRow } from '../components/SettingsUI';
 import { GeofencePanel } from '../components/GeofencePanel';
 import { geofenceRuleProblem, type GeofenceSettings } from '../../constants/geo';
@@ -196,6 +196,38 @@ const NAV = [
 ] as const;
 
 type SectionId = typeof NAV[number]['id'];
+
+function TestDigestButton() {
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [message, setMessage] = useState('');
+  const send = async () => {
+    setState('sending');
+    try {
+      const { sentTo } = await SendTestDigest();
+      setState('sent');
+      setMessage(`Sent to ${sentTo}. It shows what you'd get today.`);
+    } catch (err: unknown) {
+      setState('error');
+      setMessage((err as { message?: string })?.message || "Couldn't send the test digest.");
+    }
+  };
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-3">
+      <button
+        type="button"
+        onClick={send}
+        disabled={state === 'sending'}
+        className="inline-flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-xl text-sm font-medium bg-white text-purple-700 border border-purple-200 hover:bg-purple-50 disabled:opacity-60"
+      >
+        {state === 'sending' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4" />}
+        Send me a test digest
+      </button>
+      {message && (
+        <span role="status" className={`text-xs ${state === 'error' ? 'text-red-600' : 'text-green-700'}`}>{message}</span>
+      )}
+    </div>
+  );
+}
 
 export function SettingsPage() {
   const [active, setActive] = useState<SectionId>('general');
@@ -612,10 +644,11 @@ export function SettingsPage() {
                       ))}
                     </div>
                     <p className="text-xs text-gray-400 mt-2">
-                      {notifications.digest_frequency === 'daily' && 'Users receive a daily summary of their notifications.'}
-                      {notifications.digest_frequency === 'weekly' && 'Users receive a weekly summary of their notifications.'}
+                      {notifications.digest_frequency === 'daily' && 'Real members get the top topics, posts and Nooks picked for them, plus their own activity, at 8 AM Eastern. Members can choose weekly or off.'}
+                      {notifications.digest_frequency === 'weekly' && "Real members get the week's top topics, posts and Nooks picked for them every Monday at 8 AM Eastern."}
                       {notifications.digest_frequency === 'never' && 'No digest emails are sent.'}
                     </p>
+                    <TestDigestButton />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <NumberField
