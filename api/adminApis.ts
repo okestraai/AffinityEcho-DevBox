@@ -684,6 +684,33 @@ export const GetAgentActions = async (runId: string, limit = 50) => {
   return (unwrap(res) ?? []) as AgentAction[];
 };
 
+// The News agent's themes: what ~50 news sources are covering today, offered to the content agents.
+export interface NewsTheme {
+  id: string;
+  themeDate: string;
+  rank: number;
+  title: string;
+  category: string;
+  summary: string;
+  angle: string;
+  sourceCount: number;
+  sources: string[];
+  headlines: { source: string; title: string }[];
+}
+
+export const GetNewsThemes = async () => {
+  const api = getAuthInstance();
+  const res = await api.get(`${BASE}/agents/news`);
+  return unwrap(res) as { running: boolean; themeDate: string | null; themes: NewsTheme[] };
+};
+
+// Starts reading the news in the background (about a minute); poll GetNewsThemes for the result.
+export const RefreshNewsThemes = async () => {
+  const api = getAuthInstance();
+  const res = await api.post(`${BASE}/agents/news/run`);
+  return unwrap(res) as { started: boolean };
+};
+
 /* ─── 9. Admin Permissions (super_admin only) ─── */
 
 /**

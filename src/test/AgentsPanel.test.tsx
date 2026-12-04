@@ -8,6 +8,8 @@ import {
   RunAgents,
   GetAgentRuns,
   GetAgentActions,
+  GetNewsThemes,
+  RefreshNewsThemes,
 } from '../../api/adminApis';
 
 vi.mock('../../api/adminApis', () => ({
@@ -16,6 +18,8 @@ vi.mock('../../api/adminApis', () => ({
   RunAgents: vi.fn().mockResolvedValue({ runId: 'run-new' }),
   GetAgentRuns: vi.fn().mockResolvedValue([]),
   GetAgentActions: vi.fn().mockResolvedValue([]),
+  GetNewsThemes: vi.fn(),
+  RefreshNewsThemes: vi.fn(),
 }));
 
 const doneRun = {
@@ -48,6 +52,8 @@ beforeEach(() => {
   vi.mocked(RunAgents).mockReset().mockResolvedValue({ runId: 'run-new' });
   vi.mocked(GetAgentRuns).mockReset().mockResolvedValue([]);
   vi.mocked(GetAgentActions).mockReset().mockResolvedValue([]);
+  vi.mocked(GetNewsThemes).mockReset().mockResolvedValue({ running: false, themeDate: '2026-12-04', themes: [] });
+  vi.mocked(RefreshNewsThemes).mockReset().mockResolvedValue({ started: true });
 });
 
 async function openAgents() {
@@ -90,8 +96,49 @@ describe('Activity agents settings', () => {
       min_students: 100,
       skip_spaces: ['Memorial University of Newfoundland', 'Staples Canada'],
       llm: 'vllm',
+      news: {
+        enabled: true,
+        share: 0.35,
+        categories: ['politics', 'business', 'work', 'immigration', 'discrimination', 'identity', 'law', 'tech', 'students', 'general'],
+      },
     });
     expect(body).not.toHaveProperty('tester_user_ids');
+  });
+
+  it("shows the News agent's themes and its sources", async () => {
+    vi.mocked(GetNewsThemes).mockResolvedValue({
+      running: false,
+      themeDate: '2026-12-04',
+      themes: [{
+        id: 'th1', themeDate: '2026-12-04', rank: 1, title: 'November jobs report', category: 'work',
+        summary: 'Hiring slowed.', angle: 'How secure does your job feel?', sourceCount: 7,
+        sources: ['CNBC', 'Fox Business'], headlines: [{ source: 'CNBC', title: 'Payrolls miss' }],
+      }],
+    });
+    const user = await openAgents();
+    expect(await screen.findByText('Themes for 2026-12-04')).toBeInTheDocument();
+    expect(screen.getByText('1. November jobs report')).toBeInTheDocument();
+    expect(screen.getByText('7 sources')).toBeInTheDocument();
+    expect(screen.getByText('How secure does your job feel?')).toBeInTheDocument();
+    await user.click(screen.getByText('1. November jobs report'));
+    expect(screen.getByText('CNBC: Payrolls miss')).toBeInTheDocument();
+  });
+
+  it('reads the news again on request and saves the share and categories', async () => {
+    const user = await openAgents();
+    await user.click(await screen.findByRole('button', { name: /Refresh themes/ }));
+    expect(RefreshNewsThemes).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole('button', { name: /Reading the news/ })).toBeDisabled();
+
+    const share = screen.getByRole('spinbutton', { name: /Share of new content offered themes/ });
+    await user.clear(share);
+    await user.type(share, '20');
+    await user.click(screen.getByRole('checkbox', { name: 'politics' }));
+    await user.click(screen.getByRole('button', { name: /Save Changes/ }));
+    await waitFor(() => expect(UpdateAdminSettings).toHaveBeenCalledTimes(1));
+    const news = (vi.mocked(UpdateAdminSettings).mock.calls[0][1] as any).news;
+    expect(news.share).toBe(0.2);
+    expect(news.categories).not.toContain('politics');
   });
 
   it('starts a dry run without asking', async () => {

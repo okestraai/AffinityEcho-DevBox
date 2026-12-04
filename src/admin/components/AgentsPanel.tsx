@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, ChevronDown, ChevronRight, Loader2, Play, FlaskConical } from 'lucide-react';
+import { AlertTriangle, ChevronDown, ChevronRight, Loader2, Play, FlaskConical, RefreshCw } from 'lucide-react';
 import { SectionCard, ToggleRow } from './SettingsUI';
 import {
   GetAgentActions,
   GetAgentRuns,
+  GetNewsThemes,
+  RefreshNewsThemes,
   RunAgents,
+  type NewsTheme,
   type AgentAction,
   type AgentName,
   type AgentQuotas,
@@ -21,6 +24,19 @@ export interface AgentSettings {
   min_students: number;
   skip_spaces: string[];
   llm: 'vllm' | 'together';
+  news: NewsSettings;
+}
+
+export const NEWS_CATEGORIES = [
+  'politics', 'business', 'work', 'immigration', 'discrimination', 'identity', 'law', 'tech', 'students', 'general',
+] as const;
+export type NewsCategory = (typeof NEWS_CATEGORIES)[number];
+
+export interface NewsSettings {
+  enabled: boolean;
+  // Share of new topics, Nooks and posts offered today's themes (0 to 1).
+  share: number;
+  categories: NewsCategory[];
 }
 
 export const AGENT_DEFAULTS: AgentSettings = {
@@ -32,6 +48,7 @@ export const AGENT_DEFAULTS: AgentSettings = {
   min_students: 100,
   skip_spaces: ['Memorial University of Newfoundland', 'Staples Canada'],
   llm: 'vllm',
+  news: { enabled: true, share: 0.35, categories: [...NEWS_CATEGORIES] },
 };
 
 // Keeps only the editable keys, so tester_user_ids (or anything else) never goes back to the server.
@@ -46,6 +63,19 @@ export function editableAgents(raw: unknown): AgentSettings {
     min_students: typeof r.min_students === 'number' ? r.min_students : AGENT_DEFAULTS.min_students,
     skip_spaces: Array.isArray(r.skip_spaces) ? r.skip_spaces.filter((s): s is string => typeof s === 'string') : AGENT_DEFAULTS.skip_spaces,
     llm: r.llm === 'together' ? 'together' : 'vllm',
+    news: editableNews(r.news),
+  };
+}
+
+function editableNews(raw: unknown): NewsSettings {
+  const n = (raw ?? {}) as Partial<NewsSettings>;
+  const d = AGENT_DEFAULTS.news;
+  return {
+    enabled: typeof n.enabled === 'boolean' ? n.enabled : d.enabled,
+    share: typeof n.share === 'number' && n.share >= 0 && n.share <= 1 ? n.share : d.share,
+    categories: Array.isArray(n.categories)
+      ? n.categories.filter((c): c is NewsCategory => (NEWS_CATEGORIES as readonly string[]).includes(c))
+      : [...d.categories],
   };
 }
 
@@ -86,6 +116,126 @@ function QuotaField({ label, value, min, max, onChange }: {
       />
       <span className="block text-xs text-gray-400 mt-1.5">{min}–{max}</span>
     </label>
+  );
+}
+
+// The News agent: its settings and today's themes, with a button to read the news again.
+function NewsSection({ value, onChange }: { value: NewsSettings; onChange: (v: NewsSettings) => void }) {
+  const [data, setData] = useState<{ running: boolean; themeDate: string | null; themes: NewsTheme[] } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setData(await GetNewsThemes());
+    } catch {
+      // Keep what's shown; the next poll tries again.
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // While the News agent reads, check every 5 seconds.
+  useEffect(() => {
+    if (!data?.running) return;
+    const timer = setInterval(load, 5_000);
+    return () => clearInterval(timer);
+  }, [data?.running, load]);
+
+  const refresh = async () => {
+    setError(null);
+    try {
+      const { started } = await RefreshNewsThemes();
+      if (!started) setError('The News agent is already reading the news.');
+      setData(d => ({ running: true, themeDate: d?.themeDate ?? null, themes: d?.themes ?? [] }));
+    } catch (err) {
+      const m = (err as { response?: { data?: { message?: string | string[] } } })?.response?.data?.message;
+      setError((Array.isArray(m) ? m[0] : m) || "Couldn't start the News agent.");
+    }
+  };
+
+  const toggleCategory = (c: NewsCategory) =>
+    onChange({
+      ...value,
+      categories: value.categories.includes(c) ? value.categories.filter(x => x !== c) : [...value.categories, c],
+    });
+
+  return (
+    <SectionCard title="News agent">
+      <p className="text-sm text-gray-600 pb-2">
+        Each morning (10:30 UTC) the News agent reads about 50 public news sources across the political spectrum and
+        picks out today&apos;s themes. The forum, Nook and feed agents are offered a few of them and may write about how a
+        theme touches their own work or life, or ignore them.
+      </p>
+      <ToggleRow
+        label="Offer today's themes"
+        desc="Off keeps every new topic, Nook and post on the usual subject rotation."
+        checked={value.enabled}
+        onChange={() => onChange({ ...value, enabled: !value.enabled })}
+      />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3">
+        <QuotaField
+          label="Share of new content offered themes (%)"
+          value={Math.round(value.share * 100)}
+          min={0}
+          max={100}
+          onChange={v => onChange({ ...value, share: v / 100 })}
+        />
+      </div>
+      <fieldset className="pt-3">
+        <legend className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Theme categories agents may use</legend>
+        <div className="flex flex-wrap gap-2">
+          {NEWS_CATEGORIES.map(c => (
+            <label key={c} className="inline-flex items-center gap-1.5 text-sm text-gray-700 bg-gray-50 border border-gray-200 rounded-lg px-2.5 py-1">
+              <input type="checkbox" checked={value.categories.includes(c)} onChange={() => toggleCategory(c)} />
+              {c}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div className="flex items-center justify-between pt-5 pb-2">
+        <h4 className="text-sm font-semibold text-gray-800">
+          {data?.themeDate ? `Themes for ${data.themeDate}` : 'Themes'}
+        </h4>
+        <button
+          type="button"
+          onClick={refresh}
+          disabled={!!data?.running}
+          className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+        >
+          {data?.running ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+          {data?.running ? 'Reading the news…' : 'Refresh themes'}
+        </button>
+      </div>
+      {error && <p className="text-sm text-red-600 pb-2" role="alert">{error}</p>}
+      {data?.themes.length ? (
+        <ol className="space-y-2">
+          {data.themes.map(t => (
+            <li key={t.id ?? t.rank} className="border border-gray-100 rounded-xl p-3 bg-white">
+              <button type="button" className="w-full text-left" onClick={() => setOpen(open === t.id ? null : t.id)}>
+                <span className="text-sm font-semibold text-gray-900">{t.rank}. {t.title}</span>
+                <span className="ml-2 text-xs text-purple-700 bg-purple-50 rounded px-1.5 py-0.5">{t.category}</span>
+                <span className="ml-2 text-xs text-gray-500">{t.sourceCount} {t.sourceCount === 1 ? 'source' : 'sources'}</span>
+                <span className="block text-sm text-gray-600 mt-1">{t.angle}</span>
+              </button>
+              {open === t.id && (
+                <div className="mt-2 text-xs text-gray-500 space-y-1">
+                  {t.summary && <p>{t.summary}</p>}
+                  <ul className="list-disc pl-4">
+                    {t.headlines.slice(0, 8).map((h, i) => <li key={i}>{h.source}: {h.title}</li>)}
+                  </ul>
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p className="text-sm text-gray-500">{data?.running ? 'Reading the news…' : 'No themes yet. Refresh to read today’s news.'}</p>
+      )}
+    </SectionCard>
   );
 }
 
@@ -304,6 +454,8 @@ export function AgentsPanel({ value, onChange, testerCount }: Props) {
           />
         </div>
       </SectionCard>
+
+      <NewsSection value={value.news} onChange={news => onChange({ ...value, news })} />
 
       <SectionCard title="Spaces agents leave alone">
         <label className="block text-sm text-gray-700">
