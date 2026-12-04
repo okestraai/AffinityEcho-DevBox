@@ -38,6 +38,17 @@ describe('admin test digest', () => {
     );
   });
 
+  it('says whether the Copywriter agent or the template wrote the subject', async () => {
+    vi.mocked(SendTestDigest).mockResolvedValue({
+      sentTo: 'admin@mail.com', subject: 'Sam, would you push back here?', angle: 'question', source: 'agent', items: 4,
+    });
+    const user = await openNotifications();
+    await user.click(screen.getByRole('button', { name: /Send me a test digest/ }));
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Sent to admin@mail.com with the subject: Sam, would you push back here? (Copywriter, question)',
+    );
+  });
+
   it('shows the error when sending fails', async () => {
     vi.mocked(SendTestDigest).mockRejectedValue(new Error('Email service not available'));
     const user = await openNotifications();

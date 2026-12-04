@@ -203,9 +203,10 @@ function TestDigestButton() {
   const send = async () => {
     setState('sending');
     try {
-      const { sentTo, subject } = await SendTestDigest();
+      const { sentTo, subject, angle, source } = await SendTestDigest();
       setState('sent');
-      setMessage(`Sent to ${sentTo} with the subject: ${subject}`);
+      const writer = source === 'agent' ? ` (Copywriter, ${String(angle ?? '').replace(/^checkin$/, 'check-in')})` : source === 'template' ? ' (template)' : '';
+      setMessage(`Sent to ${sentTo} with the subject: ${subject}${writer}`);
     } catch (err: unknown) {
       setState('error');
       setMessage((err as { message?: string })?.message || "Couldn't send the test digest.");

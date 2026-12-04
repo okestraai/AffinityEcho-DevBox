@@ -608,7 +608,14 @@ export const UpdateAdminSettings = async (
 };
 
 /** Emails the signed-in admin the digest they would get today. */
-export const SendTestDigest = async (): Promise<{ sentTo: string; subject: string; items: number }> => {
+export const SendTestDigest = async (): Promise<{
+  sentTo: string;
+  subject: string;
+  // Who wrote the subject: the Copywriter agent (and its angle) or the fallback template.
+  angle?: string;
+  source?: 'agent' | 'template';
+  items: number;
+}> => {
   const api = getAuthInstance();
   const res = await api.post(`${BASE}/digest/preview`);
   return unwrap(res);
