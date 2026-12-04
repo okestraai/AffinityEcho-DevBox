@@ -608,7 +608,7 @@ export const UpdateAdminSettings = async (
 };
 
 /** Emails the signed-in admin the digest they would get today. */
-export const SendTestDigest = async (): Promise<{ sentTo: string }> => {
+export const SendTestDigest = async (): Promise<{ sentTo: string; subject: string; items: number }> => {
   const api = getAuthInstance();
   const res = await api.post(`${BASE}/digest/preview`);
   return unwrap(res);

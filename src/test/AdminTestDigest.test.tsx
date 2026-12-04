@@ -24,12 +24,18 @@ async function openNotifications() {
 
 describe('admin test digest', () => {
   it('emails the admin a test digest and says where it went', async () => {
-    vi.mocked(SendTestDigest).mockResolvedValue({ sentTo: 'admin@mail.com' });
+    vi.mocked(SendTestDigest).mockResolvedValue({
+      sentTo: 'admin@mail.com',
+      subject: '"Asking for a raise" + 4 more conversations today',
+      items: 5,
+    });
     const user = await openNotifications();
     expect(screen.getByText(/top topics, posts and Nooks picked for them/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Send me a test digest/ }));
     expect(SendTestDigest).toHaveBeenCalledTimes(1);
-    expect(await screen.findByRole('status')).toHaveTextContent('Sent to admin@mail.com');
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Sent to admin@mail.com with the subject: "Asking for a raise" + 4 more conversations today',
+    );
   });
 
   it('shows the error when sending fails', async () => {

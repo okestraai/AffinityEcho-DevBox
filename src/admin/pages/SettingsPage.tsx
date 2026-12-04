@@ -203,9 +203,9 @@ function TestDigestButton() {
   const send = async () => {
     setState('sending');
     try {
-      const { sentTo } = await SendTestDigest();
+      const { sentTo, subject } = await SendTestDigest();
       setState('sent');
-      setMessage(`Sent to ${sentTo}. It shows what you'd get today.`);
+      setMessage(`Sent to ${sentTo} with the subject: ${subject}`);
     } catch (err: unknown) {
       setState('error');
       setMessage((err as { message?: string })?.message || "Couldn't send the test digest.");
