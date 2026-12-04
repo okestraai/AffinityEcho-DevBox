@@ -15,6 +15,7 @@ import {
   FileText,
   CheckCircle,
   MessageSquare,
+  Bot,
 } from "lucide-react";
 import { GetAdminDashboard, GetAdminLogs } from "../../../api/adminApis";
 import { showToast } from "../../Helper/ShowToast";
@@ -168,6 +169,8 @@ const EMPTY = {
     suspended: 0,
     deactivated: 0,
     deleted: 0,
+    real: { total: 0, active_today: 0, new_this_week: 0 },
+    ai: { total: 0, active_today: 0, new_this_week: 0 },
   },
   reports: {
     total: 0,
@@ -214,6 +217,14 @@ export function DashboardPage() {
   }, []);
 
   const { users, reports, content, mentorship, chart } = data;
+  // People and AI-operated accounts are shown apart; older servers only send totals.
+  const realUsers = users.real ?? { total: users.total, active_today: users.active_today, new_this_week: users.new_this_week };
+  const aiUsers = users.ai ?? { total: 0, active_today: 0, new_this_week: 0 };
+  const weekBadge = (n: number) => (
+    <span className="inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-semibold text-green-600 bg-green-50 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full">
+      <TrendingUp className="w-2 h-2 sm:w-3 sm:h-3" />+{n} this week
+    </span>
+  );
 
   if (loading) {
     return (
@@ -251,22 +262,29 @@ export function DashboardPage() {
 
   const stats: StatCardProps[] = [
     {
-      title: "Total Users",
-      value: formatNumber(users.total),
+      title: "Users",
+      value: formatNumber(realUsers.total),
       icon: (
         <Users className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-white" />
       ),
       iconBg: "bg-gradient-to-br from-blue-600 to-blue-400",
-      trend: (
-        <span className="inline-flex items-center gap-1 sm:gap-1.5 text-[10px] sm:text-xs font-semibold text-green-600 bg-green-50 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full">
-          <TrendingUp className="w-2 h-2 sm:w-3 sm:h-3" />+{users.new_this_week}{" "}
-          this week
-        </span>
-      ),
+      trend: weekBadge(realUsers.new_this_week),
     },
     {
-      title: "Active Today",
-      value: formatNumber(users.active_today),
+      title: "AI Users",
+      value: formatNumber(aiUsers.total),
+      icon: <Bot className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-white" />,
+      iconBg: "bg-gradient-to-br from-slate-600 to-slate-400",
+      trend: weekBadge(aiUsers.new_this_week),
+    },
+    {
+      title: "Users Active Today",
+      value: formatNumber(realUsers.active_today),
+      trend: (
+        <span className="inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold text-slate-600 bg-slate-100 px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-full">
+          <Bot className="w-2 h-2 sm:w-3 sm:h-3" />+{formatNumber(aiUsers.active_today)} AI
+        </span>
+      ),
       icon: (
         <Activity className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-white" />
       ),
@@ -299,14 +317,6 @@ export function DashboardPage() {
         <Target className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-white" />
       ),
       iconBg: "bg-gradient-to-br from-purple-600 to-pink-400",
-    },
-    {
-      title: "New This Week",
-      value: formatNumber(users.new_this_week),
-      icon: (
-        <TrendingUp className="w-3 h-3 sm:w-4 sm:h-4 md:w-5 md:h-5 text-white" />
-      ),
-      iconBg: "bg-gradient-to-br from-indigo-600 to-blue-400",
     },
   ];
 
