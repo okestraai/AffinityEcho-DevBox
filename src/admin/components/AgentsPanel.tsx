@@ -4,7 +4,9 @@ import { SectionCard, ToggleRow } from './SettingsUI';
 import {
   GetAgentActions,
   GetAgentRuns,
+  GetCriticAudit,
   GetNewsThemes,
+  StartCriticAudit,
   RefreshNewsThemes,
   RunAgents,
   type NewsInfluence,
@@ -13,6 +15,7 @@ import {
   type AgentName,
   type AgentQuotas,
   type AgentRun,
+  type CriticAuditResult,
 } from '../../../api/adminApis';
 
 // The editable part of the `agents` setting. tester_user_ids is set on the server and never sent back.
@@ -26,6 +29,13 @@ export interface AgentSettings {
   skip_spaces: string[];
   llm: 'vllm' | 'together';
   news: NewsSettings;
+  critic: CriticSettings;
+}
+
+// The quality critic reads everything agents write before it goes live.
+export interface CriticSettings {
+  enabled: boolean;
+  min_coherent: number;
 }
 
 export const NEWS_CATEGORIES = [
@@ -50,6 +60,7 @@ export const AGENT_DEFAULTS: AgentSettings = {
   skip_spaces: ['Memorial University of Newfoundland', 'Staples Canada'],
   llm: 'vllm',
   news: { enabled: true, share: 0.5, categories: [...NEWS_CATEGORIES] },
+  critic: { enabled: true, min_coherent: 4 },
 };
 
 // Keeps only the editable keys, so tester_user_ids (or anything else) never goes back to the server.
@@ -65,6 +76,16 @@ export function editableAgents(raw: unknown): AgentSettings {
     skip_spaces: Array.isArray(r.skip_spaces) ? r.skip_spaces.filter((s): s is string => typeof s === 'string') : AGENT_DEFAULTS.skip_spaces,
     llm: r.llm === 'together' ? 'together' : 'vllm',
     news: editableNews(r.news),
+    critic: editableCritic(r.critic),
+  };
+}
+
+function editableCritic(raw: unknown): CriticSettings {
+  const c = (raw ?? {}) as Partial<CriticSettings>;
+  const d = AGENT_DEFAULTS.critic;
+  return {
+    enabled: typeof c.enabled === 'boolean' ? c.enabled : d.enabled,
+    min_coherent: c.min_coherent === 3 || c.min_coherent === 4 || c.min_coherent === 5 ? c.min_coherent : d.min_coherent,
   };
 }
 
@@ -279,6 +300,129 @@ function NewsSection({ value, onChange }: { value: NewsSettings; onChange: (v: N
   );
 }
 
+const OUTCOME_LABEL: Record<string, string> = {
+  removed: 'Removed',
+  would_remove: 'Would remove',
+  kept_member_replies: 'Kept: real members replied',
+  error: 'Could not check',
+};
+
+function CriticSection({ value, onChange }: { value: CriticSettings; onChange: (v: CriticSettings) => void }) {
+  const [audit, setAudit] = useState<{ running: boolean; last: CriticAuditResult | null } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setAudit(await GetCriticAudit());
+    } catch {
+      // Keep what's shown; the next poll tries again.
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  useEffect(() => {
+    if (!audit?.running) return;
+    const timer = setInterval(load, 5_000);
+    return () => clearInterval(timer);
+  }, [audit?.running, load]);
+
+  const start = async (apply: boolean) => {
+    if (apply && !window.confirm('Remove agent content the critic fails from the last 14 days? Threads real members replied to are kept.')) return;
+    setError(null);
+    try {
+      const { started } = await StartCriticAudit(apply);
+      if (!started) setError('A check is already running.');
+      setAudit(a => ({ running: true, last: a?.last ?? null }));
+    } catch (err) {
+      const m = (err as { response?: { data?: { message?: string | string[] } } })?.response?.data?.message;
+      setError((Array.isArray(m) ? m[0] : m) || "Couldn't start the check.");
+    }
+  };
+
+  const last = audit?.last;
+  return (
+    <SectionCard title="Quality critic">
+      <p className="text-sm text-gray-600 pb-2">
+        An editor reads every topic, Nook, post and reply before it goes live. Drafts that don&apos;t make one clear
+        point, don&apos;t fit where they&apos;re posted, or don&apos;t read like a person get one rewrite; if the rewrite
+        fails too, they&apos;re not posted. If the editor can&apos;t be reached, nothing is posted. Every day at 11:00 UTC
+        it also re-checks the last two days and removes what fails.
+      </p>
+      <ToggleRow
+        label="Critic on"
+        desc="Off posts drafts without an editor's read."
+        checked={value.enabled}
+        onChange={() => onChange({ ...value, enabled: !value.enabled })}
+      />
+      <label className="flex items-center gap-3 pt-3 text-sm text-gray-700">
+        <span>How strict on making sense</span>
+        <select
+          aria-label="Critic strictness"
+          value={value.min_coherent}
+          onChange={e => onChange({ ...value, min_coherent: Number(e.target.value) })}
+          className="py-1.5 px-2 text-sm border border-gray-200 rounded-lg bg-white"
+        >
+          <option value={3}>Lenient</option>
+          <option value={4}>Standard</option>
+          <option value={5}>Strict</option>
+        </select>
+      </label>
+
+      <div className="flex flex-wrap items-center gap-2 pt-5 pb-2">
+        <h4 className="text-sm font-semibold text-gray-800 mr-auto">Live content (last 14 days)</h4>
+        <button
+          type="button"
+          onClick={() => start(false)}
+          disabled={!!audit?.running}
+          className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-xl border border-gray-200 text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+        >
+          {audit?.running ? <Loader2 className="w-4 h-4 animate-spin" /> : <FlaskConical className="w-4 h-4" />}
+          {audit?.running ? 'Checking…' : 'Check recent content'}
+        </button>
+        <button
+          type="button"
+          onClick={() => start(true)}
+          disabled={!!audit?.running}
+          className="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-xl border border-red-200 text-red-700 hover:bg-red-50 disabled:opacity-50"
+        >
+          Remove failures
+        </button>
+      </div>
+      {error && <p className="text-sm text-red-600 pb-2" role="alert">{error}</p>}
+      {last && (
+        <div className="text-sm text-gray-700 space-y-2">
+          <p data-testid="critic-audit-summary">
+            {last.finishedAt ? (last.apply ? 'Last clean-up' : 'Last check') : 'Checking now'}: {last.checked} checked · {last.passed} passed ·{' '}
+            {last.apply ? `${last.removed} removed` : `${last.wouldRemove} would be removed`} · {last.keptForMembers} kept (real members replied)
+            {last.errors > 0 && ` · ${last.errors} could not be checked`}
+          </p>
+          {last.items.length > 0 && (
+            <ul className="space-y-1.5 max-h-80 overflow-y-auto">
+              {last.items.map(i => (
+                <li key={i.id} className="text-xs bg-gray-50 rounded-lg px-3 py-2">
+                  <span className="font-medium">{OUTCOME_LABEL[i.outcome] ?? i.outcome}</span> · {i.kind}
+                  <span className="block mt-1 text-gray-600 line-clamp-2">{i.preview}</span>
+                  {i.notes && <span className="block mt-1 text-gray-500">Editor: {i.notes}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </SectionCard>
+  );
+}
+
+const CRITIC_STYLE: Record<string, string> = {
+  passed: 'bg-green-50 text-green-700 border-green-200',
+  revised: 'bg-blue-50 text-blue-700 border-blue-200',
+  rejected: 'bg-red-50 text-red-700 border-red-200',
+  unavailable: 'bg-gray-100 text-gray-600 border-gray-200',
+};
+
 const STATUS_STYLE: Record<string, string> = {
   running: 'bg-blue-50 text-blue-700 border-blue-200',
   done: 'bg-green-50 text-green-700 border-green-200',
@@ -371,6 +515,15 @@ function RunRow({ run }: { run: AgentRun }) {
                       theme: {a.news_theme}
                     </span>
                   )}
+                  {a.critic_verdict && (
+                    <span
+                      className={`inline-block mt-1 ml-1 text-[11px] border rounded px-1.5 py-0.5 ${CRITIC_STYLE[a.critic_verdict] ?? CRITIC_STYLE.unavailable}`}
+                      title={a.critic_notes ?? undefined}
+                    >
+                      critic: {a.critic_verdict}
+                    </span>
+                  )}
+                  {a.critic_notes && a.status !== 'skipped' && <span className="block mt-1 text-gray-500">Editor: {a.critic_notes}</span>}
                   {a.error && <span className="block mt-1 text-red-600">{a.error}</span>}
                 </li>
               ))}
@@ -501,6 +654,8 @@ export function AgentsPanel({ value, onChange, testerCount }: Props) {
       </SectionCard>
 
       <NewsSection value={value.news} onChange={news => onChange({ ...value, news })} />
+
+      <CriticSection value={value.critic} onChange={critic => onChange({ ...value, critic })} />
 
       <SectionCard title="Spaces agents leave alone">
         <label className="block text-sm text-gray-700">

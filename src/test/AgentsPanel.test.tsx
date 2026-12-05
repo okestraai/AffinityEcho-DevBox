@@ -10,6 +10,8 @@ import {
   GetAgentActions,
   GetNewsThemes,
   RefreshNewsThemes,
+  GetCriticAudit,
+  StartCriticAudit,
 } from '../../api/adminApis';
 
 vi.mock('../../api/adminApis', () => ({
@@ -20,6 +22,8 @@ vi.mock('../../api/adminApis', () => ({
   GetAgentActions: vi.fn().mockResolvedValue([]),
   GetNewsThemes: vi.fn(),
   RefreshNewsThemes: vi.fn(),
+  GetCriticAudit: vi.fn(),
+  StartCriticAudit: vi.fn(),
 }));
 
 const doneRun = {
@@ -54,6 +58,8 @@ beforeEach(() => {
   vi.mocked(GetAgentActions).mockReset().mockResolvedValue([]);
   vi.mocked(GetNewsThemes).mockReset().mockResolvedValue({ running: false, themeDate: '2026-12-04', themes: [] });
   vi.mocked(RefreshNewsThemes).mockReset().mockResolvedValue({ started: true });
+  vi.mocked(GetCriticAudit).mockReset().mockResolvedValue({ running: false, last: null });
+  vi.mocked(StartCriticAudit).mockReset().mockResolvedValue({ started: true });
 });
 
 async function openAgents() {
@@ -101,6 +107,7 @@ describe('Activity agents settings', () => {
         share: 0.5,
         categories: ['politics', 'business', 'work', 'immigration', 'discrimination', 'identity', 'law', 'tech', 'students', 'general'],
       },
+      critic: { enabled: true, min_coherent: 4 },
     });
     expect(body).not.toHaveProperty('tester_user_ids');
   });
@@ -146,6 +153,45 @@ describe('Activity agents settings', () => {
     expect(news.categories).not.toContain('politics');
   });
 
+  it('saves the critic switch and strictness', async () => {
+    const user = await openAgents();
+    await user.click(screen.getByRole('switch', { name: 'Critic on' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Critic strictness' }), '5');
+    await user.click(screen.getByRole('button', { name: /Save Changes/ }));
+    await waitFor(() => expect(UpdateAdminSettings).toHaveBeenCalledTimes(1));
+    expect((vi.mocked(UpdateAdminSettings).mock.calls[0][1] as any).critic).toEqual({ enabled: false, min_coherent: 5 });
+  });
+
+  it('shows the last check and starts a new one', async () => {
+    vi.mocked(GetCriticAudit).mockResolvedValue({
+      running: false,
+      last: {
+        apply: false, days: 14, startedAt: '2026-12-04T10:00:00Z', finishedAt: '2026-12-04T10:05:00Z',
+        checked: 40, passed: 35, removed: 0, wouldRemove: 4, keptForMembers: 1, errors: 0,
+        items: [{ id: 't1', kind: 'post', preview: 'My uncle runs a small machine shop', outcome: 'would_remove', notes: 'coherent 2' }],
+      },
+    });
+    const user = await openAgents();
+    expect(await screen.findByTestId('critic-audit-summary')).toHaveTextContent(
+      'Last check: 40 checked · 35 passed · 4 would be removed · 1 kept (real members replied)',
+    );
+    expect(screen.getByText('My uncle runs a small machine shop')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Check recent content/ }));
+    expect(StartCriticAudit).toHaveBeenCalledWith(false);
+    expect(await screen.findByRole('button', { name: /Checking/ })).toBeDisabled();
+  });
+
+  it('asks before removing failures', async () => {
+    const user = await openAgents();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    await user.click(await screen.findByRole('button', { name: /Remove failures/ }));
+    expect(StartCriticAudit).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: /Remove failures/ }));
+    expect(StartCriticAudit).toHaveBeenCalledWith(true);
+    confirm.mockRestore();
+  });
+
   it('starts a dry run without asking', async () => {
     const user = await openAgents();
     const confirm = vi.spyOn(window, 'confirm');
@@ -174,6 +220,8 @@ describe('Activity agents settings', () => {
         target_type: 'forum', created_id: null, status: 'dry_run', error: null,
         preview: 'How do you handle exam stress?', created_at: '2026-11-30T08:01:00Z',
         news_theme: 'Campus burnout',
+        critic_verdict: 'revised',
+        critic_notes: 'coherent 3; wandered',
       },
     ]);
     const user = await openAgents();
@@ -186,6 +234,8 @@ describe('Activity agents settings', () => {
     expect(await screen.findByText('How do you handle exam stress?')).toBeInTheDocument();
     expect(screen.getByText('@BraveLeader12')).toBeInTheDocument();
     expect(screen.getByText('theme: Campus burnout')).toBeInTheDocument();
+    expect(screen.getByText('critic: revised')).toBeInTheDocument();
+    expect(screen.getByText('Editor: coherent 3; wandered')).toBeInTheDocument();
   });
 
   it('disables Run now while a run is in progress', async () => {

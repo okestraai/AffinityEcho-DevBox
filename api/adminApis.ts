@@ -664,8 +664,48 @@ export interface AgentAction {
   preview: string | null;
   // The News agent theme this creation was written around, if any.
   news_theme?: string | null;
+  // The quality critic's read: passed, revised (passed after a rewrite), rejected or unavailable.
+  critic_verdict?: string | null;
+  critic_scores?: Record<string, number> | null;
+  critic_notes?: string | null;
   created_at: string;
 }
+
+// The quality critic's audit of live agent content.
+export interface CriticAuditItem {
+  id: string;
+  kind: 'topic' | 'nook' | 'post' | 'reply';
+  preview: string;
+  outcome: 'passed' | 'removed' | 'would_remove' | 'kept_member_replies' | 'gone' | 'error';
+  notes?: string;
+}
+
+export interface CriticAuditResult {
+  apply: boolean;
+  days: number;
+  startedAt: string;
+  finishedAt: string | null;
+  checked: number;
+  passed: number;
+  removed: number;
+  wouldRemove: number;
+  keptForMembers: number;
+  errors: number;
+  items: CriticAuditItem[];
+}
+
+export const GetCriticAudit = async () => {
+  const api = getAuthInstance();
+  const res = await api.get(`${BASE}/agents/critic/audit`);
+  return unwrap(res) as { running: boolean; last: CriticAuditResult | null };
+};
+
+// Starts the audit in the background; poll GetCriticAudit. apply removes what fails.
+export const StartCriticAudit = async (apply: boolean, days = 14) => {
+  const api = getAuthInstance();
+  const res = await api.post(`${BASE}/agents/critic/audit`, { apply, days });
+  return unwrap(res) as { started: boolean };
+};
 
 // Starts a run in the background. A dry run writes nothing; it only shows what would be posted.
 export const RunAgents = async (body: { dryRun?: boolean; quotas?: Partial<AgentQuotas> }) => {
