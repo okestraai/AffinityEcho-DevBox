@@ -93,12 +93,12 @@ describe('AuthProvider across tabs', () => {
     expect(fromOtherTabs).toEqual([{ type: 'logout' }]);
   });
 
-  it('shares activity from any signed-in tab, not only admin pages', async () => {
+  it('does not count member-app activity toward the admin idle clock', async () => {
     await signedInTab();
     act(() => {
       window.dispatchEvent(new Event('keydown'));
     });
-    expect(fromOtherTabs).toEqual([{ type: 'activity', at: expect.any(Number) }]);
+    expect(fromOtherTabs).toEqual([]);
   });
 
   it('tells the other tabs when this tab signs out', async () => {

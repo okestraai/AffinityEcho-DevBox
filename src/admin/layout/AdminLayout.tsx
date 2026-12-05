@@ -31,6 +31,10 @@ import { useAuth } from "../../contexts/AuthContext";
 import { PERMISSIONS } from "../types/permissions";
 import { usePermission } from "../hooks/usePermission";
 import { useAdminIdleLogout } from "../hooks/useAdminIdleLogout";
+import { AdminUnlock } from "../components/AdminUnlock";
+import { GetAdminSession, LockAdminSession } from "../../../api/adminSessionApis";
+import { ADMIN_LOCKED_EVENT } from "../../utils/adminLock";
+import { showToast } from "../../Helper/ShowToast";
 import { GetUnreadCount } from "../../../api/notificationApis";
 import { NotificationsDropdown } from "../../components/NavComponent/NotificationsDropdown";
 
@@ -254,9 +258,35 @@ export function AdminLayout() {
 
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, logout, logoutAfterIdle } = useAuth();
+  const { user, logout } = useAuth();
   const { hasPermission, isSuperAdmin } = usePermission();
-  useAdminIdleLogout(logoutAfterIdle);
+
+  // The admin area locks after the admin timeout; the member sign-in carries on.
+  const [lock, setLock] = useState<"checking" | "open" | "locked">("checking");
+  useEffect(() => {
+    let active = true;
+    GetAdminSession()
+      .then((s) => active && setLock(s?.locked ? "locked" : "open"))
+      // Can't tell: show the area and let the server's answers decide.
+      .catch(() => active && setLock((l) => (l === "checking" ? "open" : l)));
+    const onLocked = () => setLock("locked");
+    window.addEventListener(ADMIN_LOCKED_EVENT, onLocked);
+    return () => {
+      active = false;
+      window.removeEventListener(ADMIN_LOCKED_EVENT, onLocked);
+    };
+  }, []);
+
+  const lockAfterIdle = useCallback(async () => {
+    try {
+      await LockAdminSession();
+    } catch {
+      // The server locks it on its own once the timeout passes.
+    }
+    showToast("The admin area locked after a period of inactivity. You're still signed in.", "info");
+    navigate("/dashboard", { replace: true });
+  }, [navigate]);
+  useAdminIdleLogout(lockAfterIdle);
 
   const visibleNavItems = NAV_ITEMS.filter((item) => {
     if (item.superAdminOnly) return isSuperAdmin;
@@ -467,6 +497,19 @@ export function AdminLayout() {
 
   if (!user || !ADMIN_ROLES.includes(user.role)) {
     return null;
+  }
+
+  if (lock === "checking") {
+    return <div className="h-screen bg-slate-50" aria-busy="true" />;
+  }
+  if (lock === "locked") {
+    return (
+      <AdminUnlock
+        email={user?.email}
+        onUnlocked={() => setLock("open")}
+        onLeave={() => navigate("/dashboard")}
+      />
+    );
   }
 
   return (

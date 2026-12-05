@@ -13,8 +13,10 @@ import {
   User,
   Search,
   X,
+  ShieldCheck,
 } from "lucide-react";
 import { NotificationsDropdown } from "./NotificationsDropdown";
+import { useAuth } from "../../hooks/useAuth";
 import { GetConnectableUsers } from "../../../api/messaging";
 import { VerifiedBadge } from "../shared/VerifiedBadge";
 
@@ -56,6 +58,8 @@ export function DashboardHeader({
   onUnreadCountChange,
 }: DashboardHeaderProps) {
   const navigate = useNavigate();
+  const { user: me } = useAuth();
+  const isAdmin = me?.role === "admin" || me?.role === "super_admin";
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<SearchUser[]>([]);
   const [searching, setSearching] = useState(false);
@@ -285,6 +289,20 @@ export function DashboardHeader({
               </span>
             )}
           </button>
+
+          {/* Admins: back to the admin area (it asks for a code first if it has locked) */}
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => navigate("/admin")}
+              className="nav-icon-btn flex items-center gap-1.5 p-2.5 md:px-3 text-purple-700 hover:bg-purple-50 rounded-xl border border-transparent hover:border-purple-200 transition-colors"
+              title="Admin area"
+              aria-label="Admin area"
+            >
+              <ShieldCheck className="w-5 h-5 md:w-6 md:h-6" />
+              <span className="hidden lg:inline text-sm font-semibold">Admin</span>
+            </button>
+          )}
 
           {/* Bell — always visible */}
           <div className="relative">

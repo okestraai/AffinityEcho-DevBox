@@ -4,6 +4,7 @@ import { webSocketService } from '../services/websocket.service';
 import { TokenUtils } from '../utils/tokenUtils';
 import { sessionSync } from '../utils/tabSync';
 import { isSessionRefusal, markRenewed } from '../utils/sessionRenewal';
+import { announceAdminLocked, isAdminLockedError } from '../utils/adminLock';
 
 let isRefreshing = false;
 let failedQueue: Array<{ resolve: (value: unknown) => void; reject: (reason?: unknown) => void }> = [];
@@ -58,6 +59,12 @@ const AxiosInterceptor = (
     (response) => response,
     async (error) => {
       const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
+
+      // The admin area locked for lack of use; the member sign-in is fine, so nothing is cleared.
+      if (isAdminLockedError(error)) {
+        announceAdminLocked();
+        return Promise.reject(error);
+      }
 
       if (error.response?.status === 401 && !originalRequest._retry && refreshToken) {
         originalRequest._retry = true;

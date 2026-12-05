@@ -258,3 +258,20 @@ describe('AxiosInterceptor', () => {
     expect(window.location.href).toBe('/somewhere');
   });
 });
+
+describe('AxiosInterceptor admin lock', () => {
+  it('announces a locked admin area without touching the sign-in', async () => {
+    const instance = AxiosInterceptor('token', 'refresh');
+    const rejectedHandler = (instance.interceptors.response as any).handlers[0].rejected;
+    const heard = vi.fn();
+    window.addEventListener('affinityecho:admin-locked', heard);
+    const error = {
+      response: { status: 403, data: { code: 'ADMIN_LOCKED' } },
+      config: { headers: {} as Record<string, string>, url: '/admin/users' },
+    };
+    await expect(rejectedHandler(error)).rejects.toBe(error);
+    expect(heard).toHaveBeenCalledTimes(1);
+    expect(TokenUtils.clearTokens).not.toHaveBeenCalled();
+    window.removeEventListener('affinityecho:admin-locked', heard);
+  });
+});

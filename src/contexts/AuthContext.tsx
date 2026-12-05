@@ -547,15 +547,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
     sessionSync.installLogoutSync();
   }, []);
 
-  // Use of any signed-in tab keeps the admin idle clock from running out.
+  // Only admin pages share activity for the admin idle clock (see useIdleLogout): using the member
+  // app doesn't keep the admin area open.
   const signedIn = user !== null;
-  useEffect(() => {
-    if (!signedIn) return;
-    const onActivity = () => sessionSync.shareActivity();
-    const events = ["mousemove", "keydown", "click", "scroll", "touchstart"] as const;
-    events.forEach((name) => window.addEventListener(name, onActivity, { passive: true }));
-    return () => events.forEach((name) => window.removeEventListener(name, onActivity));
-  }, [signedIn]);
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const completeOnboarding = async (_onboardingData?: unknown) => {
