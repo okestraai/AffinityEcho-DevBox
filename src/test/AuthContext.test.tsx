@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import React from 'react';
+import axios from 'axios';
 
 // Track navigations
 const mockNavigate = vi.fn();
@@ -138,9 +139,9 @@ describe('AuthContext', () => {
       );
     });
 
-    it('clears auth when loadUser fails on mount', async () => {
+    it('clears auth when the server refuses the sign-in on mount', async () => {
       mockedTokenUtils.hasTokens.mockReturnValue(true);
-      mockedGetCurrentUser.mockRejectedValue(new Error('unauthorized'));
+      mockedGetCurrentUser.mockRejectedValue(Object.assign(new Error('unauthorized'), { response: { status: 401 } }));
 
       const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
 
@@ -150,6 +151,39 @@ describe('AuthContext', () => {
 
       expect(result.current.user).toBeNull();
       expect(mockedTokenUtils.clearTokens).toHaveBeenCalled();
+    });
+
+    it('keeps the cookies when the server cannot be reached on mount', async () => {
+      mockedTokenUtils.hasTokens.mockReturnValue(true);
+      mockedGetCurrentUser.mockRejectedValue(new Error('Network Error'));
+
+      const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
+      await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+      expect(result.current.user).toBeNull();
+      expect(mockedTokenUtils.clearTokens).not.toHaveBeenCalled();
+    });
+
+    it('renews from the refresh cookie when the access cookie is gone', async () => {
+      let access: string | null = null;
+      mockedTokenUtils.hasTokens.mockImplementation(() => !!access);
+      mockedTokenUtils.getRefreshToken.mockReturnValue('rt-old');
+      mockedTokenUtils.setTokens.mockImplementation((a: string) => {
+        access = a;
+      });
+      const post = vi
+        .spyOn(axios, 'post')
+        .mockResolvedValue({ data: { data: { access_token: 'at-new', refresh_token: 'rt-new' } } });
+      mockedGetCurrentUser.mockResolvedValue({ id: 'u1', email: 'a@b.com', username: 'U', role: 'user' });
+
+      const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });
+      await waitFor(() => expect(result.current.user?.id).toBe('u1'));
+
+      expect(post).toHaveBeenCalledWith(expect.stringContaining('/auth/refresh-token'), { refreshToken: 'rt-old' });
+      expect(mockedTokenUtils.setTokens).toHaveBeenCalledWith('at-new', 'rt-new');
+      post.mockRestore();
+      mockedTokenUtils.getRefreshToken.mockReturnValue(null);
+      mockedTokenUtils.setTokens.mockReset();
     });
   });
 
@@ -644,7 +678,7 @@ describe('AuthContext', () => {
           });
         }
         // loadUser catches this internally, clears auth, returns null
-        return Promise.reject(new Error('fail'));
+        return Promise.reject(Object.assign(new Error('fail'), { response: { status: 401 } }));
       });
 
       const { result } = renderHook(() => useAuth(), { wrapper: createWrapper() });

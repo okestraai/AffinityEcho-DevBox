@@ -1,6 +1,9 @@
 // src/utils/tokenUtils.ts
 import { CookieUtil } from './cookies';
 
+// Matches the refresh token's lifetime on the server; each renewal starts the count again.
+export const SESSION_DAYS = 30;
+
 export const TokenUtils = {
   /**
    * Get access token from cookies
@@ -20,8 +23,8 @@ export const TokenUtils = {
    * Set both tokens in cookies
    */
   setTokens(accessToken: string, refreshToken: string): void {
-    CookieUtil.set('access_token', accessToken, 7);
-    CookieUtil.set('refresh_token', refreshToken, 30);
+    CookieUtil.set('access_token', accessToken, SESSION_DAYS);
+    CookieUtil.set('refresh_token', refreshToken, SESSION_DAYS);
   },
 
   /**

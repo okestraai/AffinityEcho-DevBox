@@ -20,6 +20,7 @@ import { showToast } from "../Helper/ShowToast";
 import { MSG } from "../constants/messages";
 import { TokenUtils } from "../utils/tokenUtils";
 import { registerSession, sessionSync } from "../utils/tabSync";
+import { isSessionRefusal, renewSession } from "../utils/sessionRenewal";
 
 export interface User {
   id: string;
@@ -314,7 +315,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
       }
     } catch (error) {
       console.error("Error loading user:", error);
-      clearAuth();
+      // Only a refusal ends the sign-in. If the server can't be reached (a restart, the
+      // laptop just woke up), the cookies stay and the next visit signs straight back in.
+      if (isSessionRefusal(error)) clearAuth();
+      else setUser(null);
       return null;
     } finally {
       setIsLoading(false);
@@ -582,16 +586,31 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({
   };
 
   useEffect(() => {
-    // Check for token (cookies first, localStorage as fallback)
-    if (TokenUtils.hasTokens()) {
-      
-      loadUser();
-    } else {
-      
-      setIsLoading(false);
-    }
+    const start = async () => {
+      // The access cookie can be gone while the refresh one is still good: renew before deciding.
+      if (!TokenUtils.hasTokens() && TokenUtils.getRefreshToken()) {
+        await renewSession({ force: true });
+      }
+      if (!TokenUtils.hasTokens()) {
+        setIsLoading(false);
+        return;
+      }
+      const loaded = await loadUser();
+      if (loaded) renewSession();
+    };
+    start();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // A tab left open for days renews when it's looked at again (at most once a day).
+  useEffect(() => {
+    if (!signedIn) return;
+    const onVisible = () => {
+      if (document.visibilityState === "visible") renewSession();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [signedIn]);
 
   return (
     <AuthContext.Provider

@@ -142,7 +142,8 @@ describe('AxiosInterceptor', () => {
     const responseInterceptors = (instance.interceptors.response as any).handlers;
     const rejectedHandler = responseInterceptors[0].rejected;
 
-    const postSpy = vi.spyOn(axios, 'post').mockRejectedValue(new Error('Refresh failed'));
+    const refused = Object.assign(new Error('Refresh failed'), { response: { status: 401 } });
+    const postSpy = vi.spyOn(axios, 'post').mockRejectedValue(refused);
 
     const error = {
       response: { status: 401 },
@@ -157,6 +158,37 @@ describe('AxiosInterceptor', () => {
     expect(TokenUtils.clearTokens).toHaveBeenCalled();
     expect(window.location.href).toBe('/login');
 
+    postSpy.mockRestore();
+  });
+
+  it('keeps the sign-in when the refresh call cannot reach the server', async () => {
+    const instance = AxiosInterceptor('old-token', 'my-refresh');
+    const rejectedHandler = (instance.interceptors.response as any).handlers[0].rejected;
+    const postSpy = vi.spyOn(axios, 'post').mockRejectedValue(new Error('Network Error'));
+
+    const error = { response: { status: 401 }, config: { headers: {} as Record<string, string>, _retry: false } };
+    await expect(rejectedHandler(error)).rejects.toThrow('Network Error');
+
+    expect(TokenUtils.clearTokens).not.toHaveBeenCalled();
+    expect(window.location.href).toBe('');
+    postSpy.mockRestore();
+  });
+
+  it('saves the new refresh token the server sends back', async () => {
+    const instance = AxiosInterceptor('old-token', 'old-refresh');
+    const rejectedHandler = (instance.interceptors.response as any).handlers[0].rejected;
+    const postSpy = vi
+      .spyOn(axios, 'post')
+      .mockResolvedValue({ data: { data: { access_token: 'new-at', refresh_token: 'new-rt' } } });
+
+    const error = { response: { status: 401 }, config: { headers: {} as Record<string, string>, _retry: false } };
+    try {
+      await rejectedHandler(error);
+    } catch {
+      // The retried request has no server in tests.
+    }
+
+    expect(TokenUtils.setTokens).toHaveBeenCalledWith('new-at', 'new-rt');
     postSpy.mockRestore();
   });
 

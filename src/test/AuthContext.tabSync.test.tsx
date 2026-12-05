@@ -86,8 +86,8 @@ describe('AuthProvider across tabs', () => {
     expect(vi.mocked(showToast)).toHaveBeenCalledWith(MSG.AUTH.LOGGED_OUT_IDLE, 'info');
   });
 
-  it('tells the other tabs when the sign-in is cleared because the user could not be loaded', async () => {
-    vi.mocked(GetCurrentUser).mockRejectedValue(new Error('expired'));
+  it('tells the other tabs when the sign-in is cleared because the server refused it', async () => {
+    vi.mocked(GetCurrentUser).mockRejectedValue(Object.assign(new Error('expired'), { response: { status: 401 } }));
     const hook = renderHook(() => useAuth(), { wrapper });
     await waitFor(() => expect(hook.result.current.isLoading).toBe(false));
     expect(fromOtherTabs).toEqual([{ type: 'logout' }]);

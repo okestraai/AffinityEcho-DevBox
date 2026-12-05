@@ -3,6 +3,7 @@ import axios, { AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 import { webSocketService } from '../services/websocket.service';
 import { TokenUtils } from '../utils/tokenUtils';
 import { sessionSync } from '../utils/tabSync';
+import { isSessionRefusal, markRenewed } from '../utils/sessionRenewal';
 
 let isRefreshing = false;
 let failedQueue: Array<{ resolve: (value: unknown) => void; reject: (reason?: unknown) => void }> = [];
@@ -81,10 +82,12 @@ const AxiosInterceptor = (
             { refreshToken }
           );
 
-          const token = newAccessToken.data?.data?.access_token ?? newAccessToken.data?.access_token;
+          const data = newAccessToken.data?.data ?? newAccessToken.data;
+          const token = data?.access_token;
 
-          // Save refreshed token to cookies
-          TokenUtils.setTokens(token, refreshToken);
+          // The server sends a new refresh token too, which restarts the 30 days.
+          TokenUtils.setTokens(token, data?.refresh_token ?? refreshToken);
+          markRenewed();
 
           // Reconnect WebSocket with the fresh token
           if (webSocketService.isConnected()) {
@@ -97,7 +100,8 @@ const AxiosInterceptor = (
         } catch (refreshError) {
           processQueue(refreshError, null);
 
-          endSessionAndGoToLogin();
+          // A dropped connection or a restarting server is not the end of the sign-in.
+          if (isSessionRefusal(refreshError)) endSessionAndGoToLogin();
           return Promise.reject(refreshError);
         } finally {
           isRefreshing = false;

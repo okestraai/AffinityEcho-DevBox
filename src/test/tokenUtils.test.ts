@@ -48,7 +48,7 @@ describe('TokenUtils', () => {
     it('stores tokens in cookies only (not localStorage)', () => {
       TokenUtils.setTokens('my_access', 'my_refresh');
 
-      expect(mockedCookie.set).toHaveBeenCalledWith('access_token', 'my_access', 7);
+      expect(mockedCookie.set).toHaveBeenCalledWith('access_token', 'my_access', 30);
       expect(mockedCookie.set).toHaveBeenCalledWith('refresh_token', 'my_refresh', 30);
       expect(localStorage.getItem('access_token')).toBeNull();
       expect(localStorage.getItem('refresh_token')).toBeNull();
